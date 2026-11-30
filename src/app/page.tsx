@@ -20,6 +20,22 @@ export const metadata: Metadata = {
     alternates: {
         canonical: 'https://cannogacollege.ca/',
     },
+    openGraph: {
+        type: 'website',
+        locale: 'en_CA',
+        url: 'https://cannogacollege.ca/',
+        siteName: 'Cannoga College',
+        title: 'Cannoga College | International Higher Education in Canada',
+        description: 'Pursue your academic and career goals at Cannoga College. We offer Degree, Diploma, and Certificate programs in Ottawa, Ontario, Canada.',
+        images: [
+            {
+                url: '/images/logo-cannoga.png',
+                width: 497,
+                height: 502,
+                alt: 'Cannoga College Logo',
+            },
+        ],
+    },
 };
 
 export const revalidate = 3600;
@@ -55,9 +71,13 @@ export default async function Home() {
                     __html: JSON.stringify({
                         "@context": "https://schema.org",
                         "@type": "WebSite",
+                        "@id": "https://cannogacollege.ca/#website",
                         "name": "Cannoga College",
-                        "alternateName": "Cannoga College Ottawa campus",
-                        "url": "https://cannogacollege.ca"
+                        "alternateName": ["Cannoga", "Cannoga College Ottawa"],
+                        "url": "https://cannogacollege.ca/",
+                        "publisher": {
+                            "@id": "https://cannogacollege.ca/#organization"
+                        }
                     })
                 }}
             />

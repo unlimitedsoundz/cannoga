@@ -45,7 +45,12 @@ export default function WelcomeFromPresidentPage() {
                 "@type": "WebPage",
                 "name": "Welcome from the President Cannoga College",
                 "url": "https://cannogacollege.ca/about/welcome-from-the-president/",
-                "isPartOf": { "@type": "WebSite", "url": "https://cannogacollege.ca" }
+                "isPartOf": {
+                    "@type": "WebSite",
+                    "@id": "https://cannogacollege.ca/#website",
+                    "name": "Cannoga College",
+                    "url": "https://cannogacollege.ca/"
+                }
             }} />
 
             <Hero

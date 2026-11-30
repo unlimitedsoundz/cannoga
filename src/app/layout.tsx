@@ -14,7 +14,7 @@ const playfair = { variable: "font-playfair-var" };
 export const metadata: Metadata = {
     metadataBase: new URL('https://cannogacollege.ca'),
     title: {
-        default: "Cannoga College Ottawa, Ontario",
+        default: "Cannoga College",
         template: "%s | Cannoga College"
     },
     description: "Cannoga College is a private career college located in Ottawa, Ontario, Canada. Explore our diploma programs, admissions, and support for international students.",
@@ -27,24 +27,27 @@ export const metadata: Metadata = {
     },
     icons: {
         icon: [
+            { url: '/icon-48.png', sizes: '48x48', type: 'image/png' },
+            { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
             { url: '/favicon.ico', sizes: 'any' }
         ],
         apple: [
-            { url: '/favicon.ico', sizes: '180x180', type: 'image/x-icon' }
+            { url: '/icon-192.png', sizes: '192x192', type: 'image/png' }
         ]
     },
 
     openGraph: {
         type: 'website',
         locale: 'en_CA',
+        url: 'https://cannogacollege.ca/',
         siteName: 'Cannoga College',
-        title: 'Cannoga College Ottawa, Ontario',
+        title: 'Cannoga College',
         description: "Cannoga College is a private career college located in Ottawa, Ontario, Canada. Explore our diploma programs, admissions, and support for international students.",
         images: [
             {
                 url: '/images/logo-cannoga.png',
-                width: 800,
-                height: 600,
+                width: 497,
+                height: 502,
                 alt: 'Cannoga College Logo',
             },
         ],
@@ -53,7 +56,7 @@ export const metadata: Metadata = {
         card: 'summary_large_image',
         site: '@CannogaCollege',
         creator: '@CannogaCollege',
-        title: 'Cannoga College Ottawa, Ontario',
+        title: 'Cannoga College',
         description: "Cannoga College is a private career college located in Ottawa, Ontario, Canada. Explore our diploma programs, admissions, and support for international students.",
         images: ['/images/logo-cannoga.png'],
     }
@@ -87,10 +90,11 @@ export default function RootLayout({
                         __html: JSON.stringify({
                             "@context": "https://schema.org",
                             "@type": "CollegeOrUniversity",
+                            "@id": "https://cannogacollege.ca/#organization",
                             "name": "Cannoga College",
                             "description": "Cannoga College is a private career college located in Ottawa, Ontario, Canada.",
-                            "alternateName": "Cannoga College Ottawa Campus",
-                            "url": "https://cannogacollege.ca",
+                            "alternateName": "Cannoga",
+                            "url": "https://cannogacollege.ca/",
                             "logo": "https://cannogacollege.ca/images/logo-cannoga.png",
                             "address": {
                                 "@type": "PostalAddress",

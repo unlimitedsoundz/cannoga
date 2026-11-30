@@ -92,9 +92,21 @@ export function HomeCarousel() {
                             <div className="w-full h-full relative z-20 flex flex-col justify-end sm:justify-center items-start px-6 md:px-10 lg:px-12 pb-24 sm:pb-8 lg:py-12">
                                 <div className="w-full lg:w-3/5 flex flex-col space-y-6 text-white text-left items-start">
                                     <div className="space-y-4">
-                                        <h1 className="text-3xl md:text-5xl lg:text-6xl font-black tracking-tight leading-tight">
-                                            {slide.title}
-                                        </h1>
+                                        {idx === 0 ? (
+                                            <h1 className="text-3xl md:text-5xl lg:text-6xl font-black tracking-tight leading-tight">
+                                                <span className="block text-xs md:text-sm font-bold uppercase tracking-[0.2em] text-[#c89211] mb-2">
+                                                    Cannoga College
+                                                </span>
+                                                {slide.title}
+                                            </h1>
+                                        ) : (
+                                            <h2 className="text-3xl md:text-5xl lg:text-6xl font-black tracking-tight leading-tight">
+                                                <span className="block text-xs md:text-sm font-bold uppercase tracking-[0.2em] text-[#c89211] mb-2">
+                                                    Cannoga College
+                                                </span>
+                                                {slide.title}
+                                            </h2>
+                                        )}
                                         <p className="text-lg lg:text-xl text-white max-w-xl font-medium leading-relaxed mr-auto">
                                             {slide.body}
                                         </p>
