@@ -32,13 +32,6 @@ function EditBlogPostForm() {
     const searchParams = useSearchParams();
     const id = searchParams.get('id');
 
-    if (!id) {
-        return (
-            <div className="p-8 text-neutral-400 font-sans">
-                Invalid blog post ID. <Link href="/sis/admin/blog/" className="text-white underline">Back to blog</Link>
-            </div>
-        );
-    }
 
     const [uploading, setUploading] = useState(false);
     const [loading, setLoading] = useState(true);
@@ -188,6 +181,14 @@ function EditBlogPostForm() {
             setUploading(false);
         }
     };
+
+    if (!id) {
+        return (
+            <div className="p-8 text-neutral-400 font-sans">
+                Invalid blog post ID. <Link href="/sis/admin/blog/" className="text-white underline">Back to blog</Link>
+            </div>
+        );
+    }
 
     if (loading) {
         return (

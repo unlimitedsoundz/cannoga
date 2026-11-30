@@ -1,9 +1,12 @@
 'use server';
 
+
+import { requireStaff } from '@/lib/auth/guards';
 import { createServiceRoleClient } from '@/utils/supabase/server-admin';
 import type { TimetableVersion, TimetableRun, TimetableScore, TimetableConflict } from '@/types/database';
 
 export async function getVersionsForPublish(termId: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -33,6 +36,7 @@ export async function getVersionsForPublish(termId: string) {
 }
 
 export async function getVersionSummary(versionId: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -90,6 +94,7 @@ export async function getVersionSummary(versionId: string) {
 }
 
 export async function publishTimetableVersion(versionId: string, notes: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -146,6 +151,7 @@ export async function publishTimetableVersion(versionId: string, notes: string) 
 }
 
 export async function getPublishHistory(termId: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -182,6 +188,7 @@ export async function getPublishHistory(termId: string) {
 }
 
 export async function notifyStrandedStudents(versionId: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -249,6 +256,7 @@ export async function notifyStrandedStudents(versionId: string) {
 }
 
 export async function notifyFaculty(versionId: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {

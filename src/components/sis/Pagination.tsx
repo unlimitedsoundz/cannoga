@@ -14,8 +14,6 @@ interface PaginationProps {
 
 export function Pagination({ page, pageSize, total, onPageChange, showPageSize = false, pageSizeOptions = [10, 25, 50, 100], onPageSizeChange }: PaginationProps) {
   const totalPages = Math.ceil(total / pageSize);
-  if (totalPages <= 1 && !showPageSize) return null;
-
   const pages = React.useMemo(() => {
     const result: (number | '...')[] = [];
     if (totalPages <= 7) {
@@ -31,6 +29,8 @@ export function Pagination({ page, pageSize, total, onPageChange, showPageSize =
     }
     return result;
   }, [page, totalPages]);
+
+  if (totalPages <= 1 && !showPageSize) return null;
 
   return (
     <div className="flex items-center justify-between gap-4 px-4 py-3 border-t border-neutral-200 bg-white">

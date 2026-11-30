@@ -1,3 +1,4 @@
+import { staffOnly } from '@/lib/auth/guards';
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceRoleClient } from '@/utils/supabase/server-admin';
 import { renderToBuffer } from '@react-pdf/renderer';
@@ -5,6 +6,9 @@ import React from 'react';
 import ReceiptPDF from '@/components/portal/pdf/ReceiptPDF';
 
 export async function GET(request: NextRequest) {
+  const denied = await staffOnly(['FINANCE_OFFICER', 'REGISTRAR']);
+  if (denied) return denied;
+
   try {
     const adminClient = createServiceRoleClient();
 

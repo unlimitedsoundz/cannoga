@@ -1,5 +1,7 @@
 'use server';
 
+
+import { requireStaff } from '@/lib/auth/guards';
 import { createServiceRoleClient } from '@/utils/supabase/server-admin';
 import { Semester, CourseSection, TimetableRun, TimetableVersion, TimetableAssignment, TimetableConflict, TimetableScore } from '@/types/database';
 
@@ -38,6 +40,7 @@ export interface ProgressUpdate {
 }
 
 export async function getSchedulingDashboard(termId: string): Promise<DashboardStats> {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -89,6 +92,7 @@ export async function getSchedulingDashboard(termId: string): Promise<DashboardS
 }
 
 export async function generateTimetable(termId: string, options: { constraintWeights?: Record<string, number> } = {}): Promise<GenerationResult> {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -127,6 +131,7 @@ export async function generateTimetable(termId: string, options: { constraintWei
 }
 
 export async function getGenerationProgress(runId: string): Promise<ProgressUpdate> {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -166,6 +171,7 @@ export async function getGenerationProgress(runId: string): Promise<ProgressUpda
 }
 
 export async function publishTimetable(versionId: string): Promise<void> {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -184,6 +190,7 @@ export async function publishTimetable(versionId: string): Promise<void> {
 }
 
 export async function getAllSections(termId: string): Promise<CourseSection[]> {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -202,6 +209,7 @@ export async function getAllSections(termId: string): Promise<CourseSection[]> {
 }
 
 export async function getSectionsByStatus(termId: string, status: string): Promise<CourseSection[]> {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {

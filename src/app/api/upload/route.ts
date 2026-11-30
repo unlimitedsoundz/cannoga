@@ -1,8 +1,12 @@
+import { staffOnly } from '@/lib/auth/guards';
 import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
 
 export async function POST(req: NextRequest) {
+  const denied = await staffOnly();
+  if (denied) return denied;
+
     try {
         const formData = await req.formData();
         const file = formData.get('file') as File;
@@ -20,8 +24,16 @@ export async function POST(req: NextRequest) {
             fs.mkdirSync(uploadDir, { recursive: true });
         }
 
-        // Generate unique filename
-        const filename = `${Date.now()}_${file.name.replace(/\s+/g, '_')}`;
+        // Only allow images and PDFs (no HTML/SVG/JS that could run in the site's origin)
+        const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'pdf'];
+        const ext = (file.name.split('.').pop() || '').toLowerCase();
+        if (!ALLOWED_EXTENSIONS.includes(ext)) {
+            return NextResponse.json({ success: false, message: 'File type not allowed' }, { status: 400 });
+        }
+
+        // Generate unique, path-safe filename
+        const safeBase = path.basename(file.name, path.extname(file.name)).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 80);
+        const filename = `${Date.now()}_${safeBase}.${ext}`;
         const filePath = path.join(uploadDir, filename);
 
         // Save file

@@ -1,3 +1,4 @@
+import { getOwnStudentIds } from '@/lib/auth/guards';
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@/utils/supabase/server';
 import { createServiceRoleClient } from '@/utils/supabase/server-admin';
@@ -74,6 +75,14 @@ export async function POST(request: NextRequest) {
                 is_housing: true,
             };
             isHousingDeposit = true;
+        }
+    }
+
+    // Ownership: a student may only start a payment for their own application
+    if (application?.user_id) {
+        const ownIds = await getOwnStudentIds(user.id);
+        if (!ownIds.has(application.user_id)) {
+            return NextResponse.json({ error: 'Application not found' }, { status: 404 });
         }
     }
 

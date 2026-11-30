@@ -1,9 +1,12 @@
 'use server';
 
+
+import { requireStaff } from '@/lib/auth/guards';
 import { createServiceRoleClient } from '@/utils/supabase/server-admin';
 import { TimetableConstraint, TimetablePreference, AcademicDay, TimeSlot, Holiday } from '@/types/database';
 
 export async function getTimetableConstraints() {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -21,6 +24,7 @@ export async function getTimetableConstraints() {
 }
 
 export async function updateTimetableConstraint(id: string, data: { weight?: number; is_enabled?: boolean; parameters?: any; description?: string | null }) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -40,6 +44,7 @@ export async function updateTimetableConstraint(id: string, data: { weight?: num
 }
 
 export async function createTimetableConstraint(data: { name: string; constraint_type: string; is_enabled?: boolean; weight?: number; parameters?: any; description?: string | null }) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -58,6 +63,7 @@ export async function createTimetableConstraint(data: { name: string; constraint
 }
 
 export async function deleteTimetableConstraint(id: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -71,6 +77,7 @@ export async function deleteTimetableConstraint(id: string) {
 }
 
 export async function getTimetablePreferences() {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -88,6 +95,7 @@ export async function getTimetablePreferences() {
 }
 
 export async function updateTimetablePreference(id: string, data: { weight?: number; is_enabled?: boolean; parameters?: any; description?: string | null }) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -107,6 +115,7 @@ export async function updateTimetablePreference(id: string, data: { weight?: num
 }
 
 export async function createTimetablePreference(data: { name: string; weight: number; is_enabled?: boolean; parameters?: any; description?: string | null }) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -125,6 +134,7 @@ export async function createTimetablePreference(data: { name: string; weight: nu
 }
 
 export async function deleteTimetablePreference(id: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -138,6 +148,7 @@ export async function deleteTimetablePreference(id: string) {
 }
 
 export async function getAcademicDays() {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -155,6 +166,7 @@ export async function getAcademicDays() {
 }
 
 export async function updateAcademicDay(id: string, data: { name?: string; abbreviation?: string; is_teaching_day?: boolean }) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -174,6 +186,7 @@ export async function updateAcademicDay(id: string, data: { name?: string; abbre
 }
 
 export async function getTimeSlots(filters: { dayOfWeek?: number } = {}) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -197,6 +210,7 @@ export async function getTimeSlots(filters: { dayOfWeek?: number } = {}) {
 }
 
 export async function createTimeSlot(data: Partial<TimeSlot>) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -220,6 +234,7 @@ export async function createTimeSlot(data: Partial<TimeSlot>) {
 }
 
 export async function updateTimeSlot(id: string, data: Partial<TimeSlot>) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -241,6 +256,7 @@ export async function updateTimeSlot(id: string, data: Partial<TimeSlot>) {
 }
 
 export async function deleteTimeSlot(id: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -254,6 +270,7 @@ export async function deleteTimeSlot(id: string) {
 }
 
 export async function getHolidays(filters: { fromDate?: string; toDate?: string } = {}) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -276,6 +293,7 @@ export async function getHolidays(filters: { fromDate?: string; toDate?: string 
 }
 
 export async function createHoliday(data: Partial<Holiday>) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -297,6 +315,7 @@ export async function createHoliday(data: Partial<Holiday>) {
 }
 
 export async function updateHoliday(id: string, data: Partial<Holiday>) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -318,6 +337,7 @@ export async function updateHoliday(id: string, data: Partial<Holiday>) {
 }
 
 export async function deleteHoliday(id: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {

@@ -1,5 +1,7 @@
 'use server';
 
+
+import { requireStaff } from '@/lib/auth/guards';
 import { createServerClient } from '@/utils/supabase/server';
 import { createServiceRoleClient } from '@/utils/supabase/server-admin';
 import { revalidatePath } from 'next/cache';
@@ -29,6 +31,7 @@ async function uploadFile(file: File, bucket: string = 'content') {
 // --- COURSES ---
 
 export async function createCourse(formData: FormData) {
+    await requireStaff();
     const supabase = await createServerClient();
     const title = formData.get('title') as string;
     const slug = formData.get('slug') as string;
@@ -53,6 +56,7 @@ export async function createCourse(formData: FormData) {
 }
 
 export async function updateCourse(id: string, formData: FormData) {
+    await requireStaff();
     const supabase = await createServerClient();
     const slug = formData.get('slug') as string;
 
@@ -74,6 +78,7 @@ export async function updateCourse(id: string, formData: FormData) {
 }
 
 export async function deleteCourse(id: string) {
+    await requireStaff();
     const supabase = await createServerClient();
     const { error } = await supabase.from('Course').delete().eq('id', id);
     if (error) throw new Error(error.message);
@@ -83,6 +88,7 @@ export async function deleteCourse(id: string) {
 // --- NEWS ---
 
 export async function createNews(formData: FormData) {
+    await requireStaff();
     const supabase = await createServerClient();
     const title = formData.get('title') as string;
     const slug = formData.get('slug') as string;
@@ -107,6 +113,7 @@ export async function createNews(formData: FormData) {
 }
 
 export async function updateNews(id: string, formData: FormData) {
+    await requireStaff();
     const supabase = await createServerClient();
     const imageFile = formData.get('image') as File;
     const imageUrl = await uploadFile(imageFile);
@@ -129,6 +136,7 @@ export async function updateNews(id: string, formData: FormData) {
 }
 
 export async function deleteNews(id: string) {
+    await requireStaff();
     const supabase = await createServerClient();
     const { error } = await supabase.from('News').delete().eq('id', id);
     if (error) throw new Error((error as any).message);
@@ -138,6 +146,7 @@ export async function deleteNews(id: string) {
 // --- EVENTS ---
 
 export async function createEvent(formData: FormData) {
+    await requireStaff();
     const supabase = await createServerClient();
     const imageFile = formData.get('image') as File;
     const imageUrl = await uploadFile(imageFile);
@@ -160,6 +169,7 @@ export async function createEvent(formData: FormData) {
 }
 
 export async function updateEvent(id: string, formData: FormData) {
+    await requireStaff();
     const supabase = await createServerClient();
     const imageFile = formData.get('image') as File;
     const imageUrl = await uploadFile(imageFile);
@@ -184,6 +194,7 @@ export async function updateEvent(id: string, formData: FormData) {
 }
 
 export async function deleteEvent(id: string) {
+    await requireStaff();
     const supabase = await createServerClient();
     const { error } = await supabase.from('Event').delete().eq('id', id);
     if (error) throw new Error((error as any).message);
@@ -193,6 +204,7 @@ export async function deleteEvent(id: string) {
 // --- SUBJECTS ---
 
 export async function createSubject(formData: FormData) {
+    await requireStaff();
     const supabase = await createServerClient();
     const { error } = await supabase.from('Subject').insert({
         name: formData.get('name') as string,
@@ -207,6 +219,7 @@ export async function createSubject(formData: FormData) {
 }
 
 export async function updateSubject(id: string, formData: FormData) {
+    await requireStaff();
     const supabase = await createServerClient();
     const { error } = await supabase.from('Subject').update({
         name: formData.get('name') as string,
@@ -221,6 +234,7 @@ export async function updateSubject(id: string, formData: FormData) {
 }
 
 export async function deleteSubject(id: string) {
+    await requireStaff();
     const supabase = await createServerClient();
     const { error } = await supabase.from('Subject').delete().eq('id', id);
     if (error) throw new Error(error.message);
@@ -229,12 +243,14 @@ export async function deleteSubject(id: string) {
 // --- STUDENTS ---
 
 export async function updateStudentStatus(id: string, status: string) {
+    await requireStaff();
     const supabase = await createServerClient();
     const { error } = await supabase.from('Student').update({ status }).eq('id', id);
     if (error) throw new Error(error.message);
 }
 
 export async function updateStudentTuition(id: string, formData: FormData) {
+    await requireStaff();
     const supabase = await createServerClient();
     const tuitionPaid = formData.get('tuitionPaid') === 'true';
     const tuitionAmount = formData.get('tuitionAmount') as string;
@@ -249,6 +265,7 @@ export async function updateStudentTuition(id: string, formData: FormData) {
 }
 
 export async function deleteStudent(id: string) {
+    await requireStaff();
     const adminClient = createServiceRoleClient();
 
     // 1. Delete associated module enrollments first (SIS integrity)
@@ -271,6 +288,7 @@ export async function deleteStudent(id: string) {
 // --- FACULTY ---
 
 export async function createFaculty(formData: FormData) {
+    await requireStaff();
     const supabase = await createServerClient();
     const imageFile = formData.get('image') as File;
     const imageUrl = await uploadFile(imageFile);
@@ -289,6 +307,7 @@ export async function createFaculty(formData: FormData) {
 }
 
 export async function updateFaculty(id: string, formData: FormData) {
+    await requireStaff();
     const supabase = await createServerClient();
     const imageFile = formData.get('image') as File;
     const imageUrl = await uploadFile(imageFile);
@@ -310,6 +329,7 @@ export async function updateFaculty(id: string, formData: FormData) {
 }
 
 export async function deleteFaculty(id: string) {
+    await requireStaff();
     const supabase = await createServerClient();
     const { error } = await supabase.from('Faculty').delete().eq('id', id);
     if (error) throw new Error(error.message);
@@ -323,6 +343,7 @@ export async function deleteFaculty(id: string) {
 // reliable image uploads and database persistence via service role.
 
 export async function adminApproveTuition(applicationId: string) {
+    await requireStaff();
     const supabase = await createServerClient();
     const adminClient = createServiceRoleClient();
 
@@ -372,6 +393,7 @@ export async function adminApproveTuition(applicationId: string) {
 // --- RESEARCH PROJECTS ---
 
 export async function createResearchProject(formData: FormData) {
+    await requireStaff();
     console.log('SERVER ACTION: createResearchProject called');
     try {
         const supabase = await createServerClient();
@@ -399,6 +421,7 @@ export async function createResearchProject(formData: FormData) {
 }
 
 export async function updateResearchProject(id: string, formData: FormData) {
+    await requireStaff();
     try {
         console.log('SERVER ACTION: updateResearchProject', id);
         const supabase = await createServerClient();
@@ -446,6 +469,7 @@ export async function updateResearchProject(id: string, formData: FormData) {
 }
 
 export async function deleteResearchProject(formData: FormData) {
+    await requireStaff();
     const id = formData.get('id') as string;
     const supabase = await createServerClient();
     const { error } = await supabase.from('ResearchProject').delete().eq('id', id);
@@ -454,6 +478,7 @@ export async function deleteResearchProject(formData: FormData) {
 }
 
 export async function getAdmissionsApplications() {
+    await requireStaff();
     console.log('SERVER ACTION: getAdmissionsApplications called');
     const adminClient = createServiceRoleClient();
 
@@ -477,6 +502,7 @@ export async function getAdmissionsApplications() {
 }
 
 export async function getAdmissionsApplicationById(id: string) {
+    await requireStaff();
     console.log('SERVER ACTION: getAdmissionsApplicationById called for', id);
     const adminClient = createServiceRoleClient();
 
@@ -522,6 +548,7 @@ export async function getAdmissionsApplicationById(id: string) {
 }
 
 export async function updateApplicationStatusAdmin(id: string, status: string) {
+    await requireStaff();
     console.log('SERVER ACTION: updateApplicationStatusAdmin called for', id, 'to', status);
     const adminClient = createServiceRoleClient();
     try {
@@ -539,6 +566,7 @@ export async function updateApplicationStatusAdmin(id: string, status: string) {
 }
 
 export async function updateApplicationInternalNotesAdmin(id: string, notes: string) {
+    await requireStaff();
     console.log('SERVER ACTION: updateApplicationInternalNotesAdmin called for', id);
     const adminClient = createServiceRoleClient();
     try {
@@ -555,6 +583,7 @@ export async function updateApplicationInternalNotesAdmin(id: string, notes: str
 }
 
 export async function getAdminDashboardStats() {
+    await requireStaff();
     const adminClient = createServiceRoleClient();
     try {
         const [

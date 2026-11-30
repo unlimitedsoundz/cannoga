@@ -1,9 +1,12 @@
 'use server';
 
+
+import { requireStaff } from '@/lib/auth/guards';
 import { createServiceRoleClient } from '@/utils/supabase/server-admin';
 import { CourseSection, CourseSectionMeeting, Module, Profile, StudentGroup } from '@/types/database';
 
 export async function getAvailableModules(termId: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -21,6 +24,7 @@ export async function getAvailableModules(termId: string) {
 }
 
 export async function getAllSections(termId: string, filters: { status?: string; search?: string } = {}) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -52,6 +56,7 @@ export async function getAllSections(termId: string, filters: { status?: string;
 }
 
 export async function getSectionById(id: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -75,6 +80,7 @@ export async function getSectionById(id: string) {
 }
 
 export async function createSection(data: Partial<CourseSection>) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -113,6 +119,7 @@ export async function createSection(data: Partial<CourseSection>) {
 }
 
 export async function updateSection(id: string, data: Partial<CourseSection>) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -134,6 +141,7 @@ export async function updateSection(id: string, data: Partial<CourseSection>) {
 }
 
 export async function deleteSection(id: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -147,6 +155,7 @@ export async function deleteSection(id: string) {
 }
 
 export async function bulkCreateSections(termId: string, moduleIds: string[], countPerModule: number = 1) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -188,6 +197,7 @@ export async function bulkCreateSections(termId: string, moduleIds: string[], co
 }
 
 export async function assignInstructor(sectionId: string, instructorId: string | null) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -207,6 +217,7 @@ export async function assignInstructor(sectionId: string, instructorId: string |
 }
 
 export async function updateSectionRequirements(id: string, data: { required_room_type?: string | null; required_features?: any; duration_minutes?: number; meetings_per_week?: number; consecutive_sessions?: boolean; max_daily_sessions?: number | null; preferred_days?: number[]; blocked_days?: number[]; preferred_times?: string[]; blocked_times?: string[]; student_group_id?: string | null; notes?: string | null }) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -228,6 +239,7 @@ export async function updateSectionRequirements(id: string, data: { required_roo
 }
 
 export async function getInstructors() {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -245,6 +257,7 @@ export async function getInstructors() {
 }
 
 export async function getStudentGroups() {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -262,6 +275,7 @@ export async function getStudentGroups() {
 }
 
 export async function getSectionMeetings(sectionId: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -280,6 +294,7 @@ export async function getSectionMeetings(sectionId: string) {
 }
 
 export async function createSectionMeeting(data: Partial<CourseSectionMeeting>) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -305,6 +320,7 @@ export async function createSectionMeeting(data: Partial<CourseSectionMeeting>) 
 }
 
 export async function deleteSectionMeeting(id: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {

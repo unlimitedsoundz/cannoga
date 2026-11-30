@@ -1,7 +1,11 @@
+import { staffOnly } from '@/lib/auth/guards';
 import { createServiceRoleClient } from '@/utils/supabase/server-admin';
 import { NextRequest, NextResponse } from 'next/server';
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const denied = await staffOnly();
+  if (denied) return denied;
+
   const { id } = await params;
   try {
     const { getStudentFinancialDetails } = await import('@/app/sis/admin/actions');

@@ -2,6 +2,7 @@
 
 import { createServerClient } from '@/utils/supabase/server';
 import { createServiceRoleClient } from '@/utils/supabase/server-admin';
+import { requireStaff } from '@/lib/auth/guards';
 
 export async function signInWithEmailAndPassword(email: string, password: string) {
     const cleanEmail = email.toLowerCase().trim();
@@ -185,9 +186,22 @@ export async function registerAdmin(formData: {
     dateOfBirth: string;
     password: string;
 }) {
-    const supabase = await createServerClient();
+    // Only an existing ADMIN may create another admin account
+    try {
+        await requireStaff(['ADMIN']);
+    } catch {
+        return { error: 'Only a signed-in administrator can create admin accounts.' };
+    }
 
-    const { error: userError } = await supabase.auth.signUp({
+    // Separate client that does not touch the current admin's session cookies
+    const { createClient } = await import('@supabase/supabase-js');
+    const signupClient = createClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        { auth: { persistSession: false, autoRefreshToken: false } }
+    );
+
+    const { data: signUpData, error: userError } = await signupClient.auth.signUp({
         email: formData.email.toLowerCase().trim(),
         password: formData.password,
         options: {
@@ -195,7 +209,6 @@ export async function registerAdmin(formData: {
                 first_name: formData.firstName,
                 last_name: formData.lastName,
                 date_of_birth: formData.dateOfBirth,
-                role: 'ADMIN'
             }
         }
     });
@@ -203,6 +216,19 @@ export async function registerAdmin(formData: {
     if (userError) {
         console.error('Admin user creation error:', userError);
         return { error: userError.message };
+    }
+
+    // The role is set server-side; the signup trigger no longer trusts client-supplied roles
+    if (signUpData.user?.id) {
+        const adminClient = createServiceRoleClient();
+        const { error: roleError } = await adminClient
+            .from('profiles')
+            .update({ role: 'ADMIN' })
+            .eq('id', signUpData.user.id);
+        if (roleError) {
+            console.error('Admin role assignment error:', roleError);
+            return { error: 'Account created, but the admin role could not be assigned.' };
+        }
     }
 
     return {

@@ -1,5 +1,7 @@
 'use server';
 
+
+import { requireStaff } from '@/lib/auth/guards';
 import { createServiceRoleClient } from '@/utils/supabase/server-admin';
 
 export interface ComparisonResult {
@@ -17,6 +19,7 @@ export interface ComparisonResult {
 }
 
 export async function compareVersions(versionAId: string, versionBId: string): Promise<{ success: boolean; data?: ComparisonResult; error?: string }> {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {

@@ -1,4 +1,3 @@
-'use server';
 
 import { createServiceRoleClient } from '@/utils/supabase/server-admin';
 import { generateAndStoreLOA } from '@/utils/loa-pdf-generator';

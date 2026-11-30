@@ -1,6 +1,8 @@
 
 'use server';
 
+
+import { requireStaff } from '@/lib/auth/guards';
 import { createServerClient } from '@/utils/supabase/server';
 
 interface AssignRoomParams {
@@ -20,6 +22,7 @@ export async function assignHousingRoom({
     endDate,
     monthlyRate
 }: AssignRoomParams) {
+    await requireStaff();
     const supabase = await createServerClient();
     try {
         const { data: result, error: functionError } = await supabase.functions.invoke('handle-housing-assignment', {

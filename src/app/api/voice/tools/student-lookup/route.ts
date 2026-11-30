@@ -1,3 +1,4 @@
+import { voiceWebhookDenied } from '@/lib/auth/guards';
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceRoleClient } from '@/utils/supabase/server-admin';
 import {
@@ -63,6 +64,8 @@ function buildParams(args: Record<string, any>, callerPhone?: string): StudentLo
  * Supports direct REST calls and all Vapi Voice Agent Custom Tool webhook formats.
  */
 export async function POST(request: NextRequest) {
+  const voiceDenied = voiceWebhookDenied(request);
+  if (voiceDenied) return voiceDenied;
   const adminClient = createServiceRoleClient();
 
   let body: any = {};

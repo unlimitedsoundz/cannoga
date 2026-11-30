@@ -1,3 +1,4 @@
+import { staffOnly } from '@/lib/auth/guards';
 import { createServiceRoleClient } from '@/utils/supabase/server-admin';
 import { NextRequest, NextResponse } from 'next/server';
 import { loadSchedulingData } from '@/lib/timetable/engine/loader';
@@ -7,6 +8,9 @@ import { detectConflicts } from '@/lib/timetable/engine/conflicts';
 import { validateSolution } from '@/lib/timetable/engine/validator';
 
 export async function POST(request: NextRequest) {
+  const denied = await staffOnly();
+  if (denied) return denied;
+
   console.log('[TimetableGeneration] API route hit');
   const adminClient = createServiceRoleClient();
 

@@ -1,9 +1,12 @@
 'use server';
 
+
+import { requireStaff } from '@/lib/auth/guards';
 import { createServiceRoleClient } from '@/utils/supabase/server-admin';
 import type { TimetableConflict } from '@/types/database';
 
 export async function getConflicts(versionId: string, filters: { severity?: string; conflict_type?: string; status?: string } = {}) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -55,6 +58,7 @@ export async function getConflicts(versionId: string, filters: { severity?: stri
 }
 
 export async function resolveConflict(conflictId: string, resolution: string, resolvedBy: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -77,6 +81,7 @@ export async function resolveConflict(conflictId: string, resolution: string, re
 }
 
 export async function getConflictSuggestions(conflictId: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -134,6 +139,7 @@ export async function getConflictSuggestions(conflictId: string) {
 }
 
 export async function bulkResolveConflicts(conflictIds: string[], resolution: string, resolvedBy: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {

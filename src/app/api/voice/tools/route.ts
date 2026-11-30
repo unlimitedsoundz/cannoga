@@ -1,3 +1,4 @@
+import { voiceWebhookDenied } from '@/lib/auth/guards';
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceRoleClient } from '@/utils/supabase/server-admin';
 import { voiceTools, getToolByName } from '@/lib/voice/tools';
@@ -6,6 +7,8 @@ import type { ToolResult } from '@/lib/voice/types';
 export const runtime = 'nodejs';
 
 export async function POST(request: NextRequest) {
+  const voiceDenied = voiceWebhookDenied(request);
+  if (voiceDenied) return voiceDenied;
   const adminClient = createServiceRoleClient();
 
   try {

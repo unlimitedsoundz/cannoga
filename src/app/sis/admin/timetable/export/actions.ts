@@ -1,10 +1,13 @@
 'use server';
 
+
+import { requireStaff } from '@/lib/auth/guards';
 import { createServiceRoleClient } from '@/utils/supabase/server-admin';
 import { renderToBuffer } from '@react-pdf/renderer';
 import React from 'react';
 
 export async function exportTimetablePDF(versionId: string, type: 'master' | 'student' | 'faculty' | 'room') {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -62,6 +65,7 @@ export async function exportTimetablePDF(versionId: string, type: 'master' | 'st
 }
 
 export async function exportTimetableCSV(versionId: string, type: 'master' | 'student' | 'faculty' | 'room') {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -137,6 +141,7 @@ export async function exportTimetableCSV(versionId: string, type: 'master' | 'st
 }
 
 export async function exportTimetableExcel(versionId: string, type: 'master' | 'student' | 'faculty' | 'room') {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {

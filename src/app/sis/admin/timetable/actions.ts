@@ -1,9 +1,12 @@
 'use server';
 
+
+import { requireStaff } from '@/lib/auth/guards';
 import { createServiceRoleClient } from '@/utils/supabase/server-admin';
 import type { TimetableVersion, TimetableAssignment, TimetableConflict, Room, Profile, Semester, CourseSection, Module } from '@/types/database';
 
 export async function getPublishedTimetable(termId: string): Promise<TimetableAssignment[]> {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -49,6 +52,7 @@ export async function getPublishedTimetable(termId: string): Promise<TimetableAs
 }
 
 export async function getTimetableVersions(termId: string): Promise<TimetableVersion[]> {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -68,6 +72,7 @@ export async function getTimetableVersions(termId: string): Promise<TimetableVer
 }
 
 export async function getConflicts(versionId: string): Promise<TimetableConflict[]> {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -105,6 +110,7 @@ export async function getConflicts(versionId: string): Promise<TimetableConflict
 }
 
 export async function resolveConflict(conflictId: string, resolution: string): Promise<void> {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -132,6 +138,7 @@ export async function moveAssignment(
   newRoomId: string,
   reason: string
 ): Promise<TimetableAssignment> {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -167,6 +174,7 @@ export async function validateAssignmentMove(
   newEndTime: string,
   newRoomId: string
 ): Promise<{ valid: boolean; errors: string[] }> {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
   const errors: string[] = [];
 
@@ -234,6 +242,7 @@ export async function validateAssignmentMove(
 }
 
 export async function getSemesters(): Promise<Semester[]> {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -257,6 +266,7 @@ export async function getSemesters(): Promise<Semester[]> {
 }
 
 export async function getRooms(): Promise<Room[]> {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -277,6 +287,7 @@ export async function getRooms(): Promise<Room[]> {
 }
 
 export async function getInstructors(): Promise<Profile[]> {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {

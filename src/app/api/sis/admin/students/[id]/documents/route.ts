@@ -1,7 +1,11 @@
+import { staffOnly } from '@/lib/auth/guards';
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceRoleClient } from '@/utils/supabase/server-admin';
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const denied = await staffOnly();
+  if (denied) return denied;
+
   try {
     const { id } = await params;
     const supabase = createServiceRoleClient();
@@ -25,6 +29,9 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
 }
 
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const denied = await staffOnly();
+  if (denied) return denied;
+
   try {
     const { id } = await params;
     const body = await request.json();

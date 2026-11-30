@@ -1,8 +1,11 @@
 'use server';
 
+
+import { requireStaff } from '@/lib/auth/guards';
 import { createServiceRoleClient } from '@/utils/supabase/server-admin';
 
 export async function getSISAdminDashboardStats() {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -97,6 +100,7 @@ export async function getSISAdminDashboardStats() {
 }
 
 export async function getSISStudentDetail(studentId: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -161,6 +165,7 @@ export async function getSISStudentDetail(studentId: string) {
 }
 
 export async function updateStudentEnrollmentStatus(studentId: string, status: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -179,6 +184,7 @@ export async function updateStudentEnrollmentStatus(studentId: string, status: s
 }
 
 export async function getSISAuditLogs(limit: number = 20) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -198,6 +204,7 @@ export async function getSISAuditLogs(limit: number = 20) {
 }
 
 export async function getSISAdmissionsApplications() {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -221,6 +228,7 @@ export async function getSISAdmissionsApplications() {
 }
 
 export async function getSISFinanceAccounts() {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -311,6 +319,7 @@ export async function getSISFinanceAccounts() {
 }
 
 export async function verifySISTuitionPayment(paymentId: string, applicationId: string) {
+    await requireStaff(['FINANCE_OFFICER', 'REGISTRAR']);
   const supabase = createServiceRoleClient();
 
   try {
@@ -324,13 +333,18 @@ export async function verifySISTuitionPayment(paymentId: string, applicationId: 
       throw new Error('Payment record not found');
     }
 
-    const { error: updateError } = await supabase
+    const { data: updatedRows, error: updateError } = await supabase
       .from('tuition_payments')
       .update({ status: 'COMPLETED' })
       .eq('id', paymentId)
-      .in('status', ['PENDING_VERIFICATION', 'verified']);
+      .in('status', ['PENDING_VERIFICATION', 'verified'])
+      .select('id');
 
     if (updateError) throw updateError;
+    // Only enroll when this call actually moved the payment to COMPLETED
+    if (!updatedRows || updatedRows.length === 0) {
+      throw new Error('Payment is not awaiting verification');
+    }
 
     const { error: appError } = await supabase
       .from('applications')
@@ -347,6 +361,7 @@ export async function verifySISTuitionPayment(paymentId: string, applicationId: 
 }
 
 export async function getSISAcademicPrograms() {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -375,6 +390,7 @@ export async function getSISAcademicPrograms() {
 }
 
 export async function getSISAcademicProgram(id: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -403,6 +419,7 @@ export async function getSISAcademicProgram(id: string) {
 }
 
 export async function getSISAcademicModules() {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -430,6 +447,7 @@ export async function getSISAcademicModules() {
 }
 
 export async function getSISAcademicModule(id: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -458,6 +476,7 @@ export async function getSISAcademicModule(id: string) {
 }
 
 export async function getSISRegistrationById(id: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -482,6 +501,7 @@ export async function getSISRegistrationById(id: string) {
 }
 
 export async function getSISRegistrations() {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -506,6 +526,7 @@ export async function getSISRegistrations() {
 }
 
 export async function getSISDocuments() {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -531,6 +552,7 @@ export async function getSISDocuments() {
 }
 
 export async function getSISFaculty() {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -567,6 +589,7 @@ export async function getSISFaculty() {
 }
 
 export async function getSISCourseMap() {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -597,6 +620,7 @@ export async function getSISCourseMap() {
 }
 
 export async function uploadStudentDocument(studentId: string, file: File, documentType: string, title: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -665,6 +689,7 @@ export async function uploadStudentDocument(studentId: string, file: File, docum
 }
 
 export async function getStudentFinancialDetails(studentId: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -813,6 +838,7 @@ export async function getStudentFinancialDetails(studentId: string) {
 }
 
 export async function getSISStudents() {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -945,6 +971,7 @@ export async function getSISStudents() {
 }
 
 export async function getSISSystemSettings() {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -1001,6 +1028,7 @@ export async function getSISSystemSettings() {
 }
 
 export async function updateSISSystemSettings(settings: Record<string, string | undefined>) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -1038,6 +1066,7 @@ export async function updateSISSystemSettings(settings: Record<string, string | 
 }
 
 export async function updateSISAdminProfile(payload: { displayName: string; email: string; department: string }) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -1094,6 +1123,7 @@ export async function updateSISAdminProfile(payload: { displayName: string; emai
 }
 
 export async function toggleStudentPortalAccessAction(studentIdOrUserId: string, disabled: boolean) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
   try {
     // 1. Resolve student and profile records
@@ -1174,6 +1204,7 @@ export async function toggleStudentPortalAccessAction(studentIdOrUserId: string,
 }
 
 export async function toggleStudentSISAccessAction(studentIdOrUserId: string, disabled: boolean) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
   try {
     // 1. Resolve student and profile records

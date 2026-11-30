@@ -1,9 +1,12 @@
 'use server';
 
+
+import { requireStaff } from '@/lib/auth/guards';
 import { createServiceRoleClient } from '@/utils/supabase/server-admin';
 import type { KnowledgeEntry, FAQEntry, CreateKnowledgePayload, UpdateKnowledgePayload, CreateFAQPayload, UpdateFAQPayload } from './types';
 
 export async function getActiveKnowledgeEntries(): Promise<KnowledgeEntry[]> {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -35,6 +38,7 @@ export async function getActiveKnowledgeEntries(): Promise<KnowledgeEntry[]> {
 }
 
 export async function searchKnowledgeEntries(query: string, category?: string): Promise<KnowledgeEntry[]> {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -84,6 +88,7 @@ export async function searchKnowledgeEntries(query: string, category?: string): 
 }
 
 export async function getKnowledgeEntryById(id: string): Promise<KnowledgeEntry | null> {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -114,6 +119,7 @@ export async function getKnowledgeEntryById(id: string): Promise<KnowledgeEntry 
 }
 
 export async function createKnowledgeEntry(payload: CreateKnowledgePayload): Promise<KnowledgeEntry | null> {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -152,6 +158,7 @@ export async function createKnowledgeEntry(payload: CreateKnowledgePayload): Pro
 }
 
 export async function updateKnowledgeEntry(payload: UpdateKnowledgePayload): Promise<boolean> {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -179,6 +186,7 @@ export async function updateKnowledgeEntry(payload: UpdateKnowledgePayload): Pro
 }
 
 export async function deleteKnowledgeEntry(id: string): Promise<boolean> {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -196,6 +204,7 @@ export async function deleteKnowledgeEntry(id: string): Promise<boolean> {
 }
 
 export async function getActiveFAQs(): Promise<FAQEntry[]> {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -225,6 +234,7 @@ export async function getActiveFAQs(): Promise<FAQEntry[]> {
 }
 
 export async function searchFAQs(query: string, category?: string): Promise<FAQEntry[]> {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -272,6 +282,7 @@ export async function searchFAQs(query: string, category?: string): Promise<FAQE
 }
 
 export async function getFAQById(id: string): Promise<FAQEntry | null> {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -300,6 +311,7 @@ export async function getFAQById(id: string): Promise<FAQEntry | null> {
 }
 
 export async function createFAQ(payload: CreateFAQPayload): Promise<FAQEntry | null> {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -334,6 +346,7 @@ export async function createFAQ(payload: CreateFAQPayload): Promise<FAQEntry | n
 }
 
 export async function updateFAQ(payload: UpdateFAQPayload): Promise<boolean> {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -359,6 +372,7 @@ export async function updateFAQ(payload: UpdateFAQPayload): Promise<boolean> {
 }
 
 export async function deleteFAQ(id: string): Promise<boolean> {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {

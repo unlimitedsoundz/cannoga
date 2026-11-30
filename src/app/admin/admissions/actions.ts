@@ -1,5 +1,7 @@
 'use server';
 
+
+import { requireStaff } from '@/lib/auth/guards';
 import { createClient } from '@/utils/supabase/client';
 import { createServiceRoleClient } from '@/utils/supabase/server-admin';
 import { ApplicationStatus } from '@/types/database';
@@ -48,6 +50,7 @@ async function applyAdmittedProgram(supabase: any, applicationId: string, admitt
 }
 
 export async function updateApplicationStatus(applicationId: string, status: ApplicationStatus, requestedDocuments: any = null, documentRequestNote: string | null = null, admittedCourseId: string | null = null) {
+    await requireStaff();
     if (status === 'ENROLLED') {
         const { enrollStudent } = await import('@/app/admin/students/actions');
         const result = await enrollStudent(applicationId);
@@ -224,6 +227,7 @@ export async function updateApplicationStatus(applicationId: string, status: App
 }
 
 export async function deleteApplication(applicationId: string) {
+    await requireStaff();
     const supabase = createServiceRoleClient();
 
     const { error } = await supabase
@@ -239,6 +243,7 @@ export async function deleteApplication(applicationId: string) {
 }
 
 export async function updateInternalNotes(applicationId: string, notes: string) {
+    await requireStaff();
     const supabase = createServiceRoleClient();
 
     const { error } = await supabase
@@ -257,6 +262,7 @@ export async function updateInternalNotes(applicationId: string, notes: string) 
 }
 
 export async function createAdmissionOffer(applicationId: string, tuitionFee: number, deadline: string, offerType: 'TUITION_DEPOSIT' | 'FULL_TUITION' | '1ST_YEAR_FULL' = 'TUITION_DEPOSIT', admittedCourseId: string | null = null) {
+    await requireStaff();
     const supabase = createServiceRoleClient();
 
     await applyAdmittedProgram(supabase, applicationId, admittedCourseId);
@@ -332,6 +338,7 @@ export async function createAdmissionOffer(applicationId: string, tuitionFee: nu
 }
 
 export async function regenerateOfferLetter(applicationId: string) {
+    await requireStaff();
     try {
         const { generateAndStoreOfferLetter } = await import('./pdf-actions');
         const result = (await generateAndStoreOfferLetter(applicationId)) as any;
@@ -344,6 +351,7 @@ export async function regenerateOfferLetter(applicationId: string) {
 }
 
 export async function generateAdmissionLetterAction(applicationId: string) {
+    await requireStaff();
     try {
         const { generateAndStoreAdmissionLetter } = await import('./pdf-actions');
         const result = (await generateAndStoreAdmissionLetter(applicationId)) as any;
@@ -356,6 +364,7 @@ export async function generateAdmissionLetterAction(applicationId: string) {
 }
 
 export async function getAdmissionApplicationDetail(applicationId: string): Promise<{ success: boolean; data?: { application: any; student: any }; error?: string }> {
+    await requireStaff();
     const supabase = createServiceRoleClient();
 
     try {
@@ -400,6 +409,7 @@ export async function getAdmissionApplicationDetail(applicationId: string): Prom
 }
 
 export async function issuePal(applicationId: string) {
+    await requireStaff();
     const supabase = createServiceRoleClient();
 
     try {
@@ -453,6 +463,7 @@ export async function issuePal(applicationId: string) {
 }
 
 export async function sendMessage(applicationId: string, message: string) {
+    await requireStaff();
     const supabase = createServiceRoleClient();
 
     try {
@@ -497,6 +508,7 @@ export async function sendMessage(applicationId: string, message: string) {
 }
 
 export async function updateApplication(applicationId: string, data: Record<string, any>) {
+    await requireStaff();
     const supabase = createServiceRoleClient();
 
     try {

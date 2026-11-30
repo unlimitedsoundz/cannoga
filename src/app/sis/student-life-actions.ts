@@ -1,8 +1,17 @@
 'use server';
 
 import { createServiceRoleClient } from '@/utils/supabase/server-admin';
+import { requireStudentAccess } from '@/lib/auth/guards';
+
+// Checks that the signed-in user is staff or owns the row (via its student column).
+async function requireRowOwner(table: string, ownerColumn: string, rowId: string) {
+    const supabase = createServiceRoleClient();
+    const { data } = await supabase.from(table).select(ownerColumn).eq('id', rowId).maybeSingle();
+    await requireStudentAccess((data as Record<string, any> | null)?.[ownerColumn] ?? null);
+}
 
 export async function getStudentLifeData(studentId: string) {
+    if (studentId) await requireStudentAccess(studentId); // empty id matches no rows
     const supabase = createServiceRoleClient();
 
     if (!studentId) {
@@ -66,6 +75,7 @@ export async function sendMessage(data: {
     category?: string;
     priority?: string;
 }) {
+    await requireStudentAccess(data.senderId);
     const supabase = createServiceRoleClient();
 
     if (!data.senderId || !data.recipientId || !data.subject || !data.body) {
@@ -99,6 +109,7 @@ export async function sendMessage(data: {
 }
 
 export async function getMessages(studentId: string) {
+    if (studentId) await requireStudentAccess(studentId); // empty id matches no rows
     const supabase = createServiceRoleClient();
 
     if (!studentId) {
@@ -125,6 +136,7 @@ export async function getMessages(studentId: string) {
 }
 
 export async function markMessageRead(messageId: string) {
+    await requireRowOwner('student_messages', 'recipient_id', messageId);
     const supabase = createServiceRoleClient();
 
     if (!messageId) {
@@ -149,6 +161,7 @@ export async function markMessageRead(messageId: string) {
 }
 
 export async function getUnreadMessageCount(studentId: string) {
+    if (studentId) await requireStudentAccess(studentId); // empty id matches no rows
     const supabase = createServiceRoleClient();
 
     if (!studentId) {
@@ -173,6 +186,7 @@ export async function getUnreadMessageCount(studentId: string) {
 }
 
 export async function getComplianceTrackers(studentId: string) {
+    if (studentId) await requireStudentAccess(studentId); // empty id matches no rows
     const supabase = createServiceRoleClient();
 
     if (!studentId) {
@@ -199,6 +213,7 @@ export async function getComplianceTrackers(studentId: string) {
 }
 
 export async function updateComplianceTracker(id: string, updates: Record<string, any>) {
+    await requireRowOwner('compliance_trackers', 'student_id', id);
     const supabase = createServiceRoleClient();
 
     if (!id) {
@@ -225,6 +240,7 @@ export async function updateComplianceTracker(id: string, updates: Record<string
 }
 
 export async function getLibraryHolds(studentId: string) {
+    if (studentId) await requireStudentAccess(studentId); // empty id matches no rows
     const supabase = createServiceRoleClient();
 
     if (!studentId) {
@@ -257,6 +273,7 @@ export async function addLibraryHold(data: {
     isbn?: string;
     expiryDate?: string;
 }) {
+    await requireStudentAccess(data.studentId);
     const supabase = createServiceRoleClient();
 
     if (!data.studentId || !data.bookTitle || !data.author) {
@@ -289,6 +306,7 @@ export async function addLibraryHold(data: {
 }
 
 export async function cancelLibraryHold(id: string) {
+    await requireRowOwner('library_holds', 'student_id', id);
     const supabase = createServiceRoleClient();
 
     if (!id) {
@@ -313,6 +331,7 @@ export async function cancelLibraryHold(id: string) {
 }
 
 export async function getHealthBookings(studentId: string) {
+    if (studentId) await requireStudentAccess(studentId); // empty id matches no rows
     const supabase = createServiceRoleClient();
 
     if (!studentId) {
@@ -347,6 +366,7 @@ export async function bookAppointment(data: {
     location?: string;
     notes?: string;
 }) {
+    await requireStudentAccess(data.studentId);
     const supabase = createServiceRoleClient();
 
     if (!data.studentId || !data.bookingType || !data.providerName || !data.appointmentDate || !data.appointmentTime) {
@@ -381,6 +401,7 @@ export async function bookAppointment(data: {
 }
 
 export async function cancelBooking(id: string) {
+    await requireRowOwner('health_bookings', 'student_id', id);
     const supabase = createServiceRoleClient();
 
     if (!id) {

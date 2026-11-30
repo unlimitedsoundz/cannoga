@@ -1,5 +1,7 @@
 'use server';
 
+
+import { requireStaff } from '@/lib/auth/guards';
 import { createServiceRoleClient } from '@/utils/supabase/server-admin';
 import { initializePalForStudent } from '@/utils/pal-status';
 import { generateAndStoreLOA } from '@/utils/loa-pdf-generator';
@@ -9,6 +11,7 @@ import ReceiptPDF from '@/components/portal/pdf/ReceiptPDF';
 import { sendTuitionPaymentVerifiedEmails } from '@/lib/email';
 
 export async function getAdminInvoiceData() {
+    await requireStaff();
     const supabase = createServiceRoleClient();
 
     const { data, error } = await supabase
@@ -38,6 +41,7 @@ export async function getAdminInvoiceData() {
 }
 
 export async function getPendingPayments() {
+    await requireStaff();
     const supabase = createServiceRoleClient();
 
     // 1. Fetch pending tuition payments
@@ -145,6 +149,7 @@ export async function getPendingPayments() {
 }
 
 export async function pushInvoice(applicationId: string, customFee: number, invoiceType: string, customDueDate?: string, disableAncillary: boolean = false) {
+    await requireStaff();
     const supabase = createServiceRoleClient();
     const { ANCILLARY_FEES, ANCILLARY_FEES_TOTAL } = await import('@/utils/tuition');
 
@@ -374,6 +379,7 @@ export async function pushInvoice(applicationId: string, customFee: number, invo
 // Runs server-side with the service-role client so it bypasses RLS and can
 // UPDATE tuition_payments / applications / profiles directly.
 export async function verifyTuitionPayment(paymentId: string, applicationId: string) {
+    await requireStaff(['FINANCE_OFFICER', 'REGISTRAR']);
     const supabase = createServiceRoleClient();
 
     try {
@@ -910,6 +916,7 @@ export async function verifyTuitionPayment(paymentId: string, applicationId: str
 }
 
 export async function getSystemSetting(key: string) {
+    await requireStaff();
     const supabase = createServiceRoleClient();
     const { data, error } = await supabase
         .from('system_settings')
@@ -925,6 +932,7 @@ export async function getSystemSetting(key: string) {
 }
 
 export async function updateSystemSetting(key: string, value: string) {
+    await requireStaff(['FINANCE_OFFICER', 'REGISTRAR']);
     const supabase = createServiceRoleClient();
     const { error } = await supabase
         .from('system_settings')
@@ -939,6 +947,7 @@ export async function updateSystemSetting(key: string, value: string) {
 }
 
 export async function deletePendingPayment(paymentId: string, category: 'TUITION' | 'HOUSING' = 'TUITION') {
+    await requireStaff(['FINANCE_OFFICER', 'REGISTRAR']);
     const supabase = createServiceRoleClient();
     try {
         if (category === 'HOUSING') {

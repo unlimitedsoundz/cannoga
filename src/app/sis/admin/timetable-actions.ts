@@ -1,8 +1,11 @@
 'use server';
 
+
+import { requireStaff } from '@/lib/auth/guards';
 import { createServiceRoleClient } from '@/utils/supabase/server-admin';
 
 export async function getSISTimetables(filters: { semesterId?: string; subjectId?: string; courseId?: string; instructorId?: string; type?: 'schedule' | 'session' } = {}) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -72,6 +75,7 @@ export async function getSISTimetables(filters: { semesterId?: string; subjectId
 }
 
 export async function saveTimetableSchedule(data: any, id?: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -110,6 +114,7 @@ export async function saveTimetableSchedule(data: any, id?: string) {
 }
 
 export async function deleteTimetableSchedule(id: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -123,6 +128,7 @@ export async function deleteTimetableSchedule(id: string) {
 }
 
 export async function saveTimetableSession(data: any, id?: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -161,6 +167,7 @@ export async function saveTimetableSession(data: any, id?: string) {
 }
 
 export async function deleteTimetableSession(id: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -174,6 +181,7 @@ export async function deleteTimetableSession(id: string) {
 }
 
 export async function autoGenerateSessions(scheduleId: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -232,6 +240,7 @@ export async function autoGenerateSessions(scheduleId: string) {
 }
 
 export async function getTimetableLookups() {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {

@@ -167,7 +167,8 @@ export async function POST(request: NextRequest) {
         await adminSupabase
             .from('applications')
             .update({ status: 'PAYMENT_SUBMITTED' })
-            .eq('id', resolvedAppId);
+            .eq('id', resolvedAppId)
+            .neq('status', 'ENROLLED'); // later installments must not un-enroll the student
     }
 
     // Notify finance staff (insert notification + send email alert)

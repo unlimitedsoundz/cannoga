@@ -1,11 +1,11 @@
 'use server';
 
-import { createClient } from '@/utils/supabase/client';
+import { createServerClient } from '@/utils/supabase/server';
 import { createServiceRoleClient } from '@/utils/supabase/server-admin';
 import { generateAndStoreLOA } from '@/utils/loa-pdf-generator';
 
 export async function respondToOffer(admissionId: string, decision: 'ACCEPTED' | 'REJECTED') {
-    const supabase = createClient();
+    const supabase = await createServerClient();
 
     // 1. Get current user
     const { data: { user } } = await supabase.auth.getUser();
@@ -95,16 +95,14 @@ export async function respondToOffer(admissionId: string, decision: 'ACCEPTED' |
 }
 
 export async function acceptApplicationOffer(applicationId: string, userId?: string) {
-    const client = createClient();
+    const client = await createServerClient();
     const supabase = createServiceRoleClient();
 
-    // If userId not provided, try to get from session
-    let currentUserId = userId;
-    if (!currentUserId) {
-        const { data: { user } } = await client.auth.getUser();
-        if (!user) throw new Error('Unauthorized');
-        currentUserId = user.id;
-    }
+    // Always act as the signed-in user; a client-supplied userId is only accepted if it matches
+    const { data: { user } } = await client.auth.getUser();
+    if (!user) throw new Error('Unauthorized');
+    if (userId && userId !== user.id) throw new Error('Unauthorized');
+    const currentUserId = user.id;
 
     // 2. Verify Application Ownership
     const { data: application, error: fetchError } = await supabase

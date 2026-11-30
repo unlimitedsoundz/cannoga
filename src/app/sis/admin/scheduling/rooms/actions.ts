@@ -1,9 +1,12 @@
 'use server';
 
+
+import { requireStaff } from '@/lib/auth/guards';
 import { createServiceRoleClient } from '@/utils/supabase/server-admin';
 import { Room, RoomFeature, RoomFeatureAssignment, RoomAvailability } from '@/types/database';
 
 export async function getRooms(filters: { search?: string; building?: string; roomType?: string; status?: string } = {}) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -32,6 +35,7 @@ export async function getRooms(filters: { search?: string; building?: string; ro
 }
 
 export async function createRoom(data: Partial<Room>) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -59,6 +63,7 @@ export async function createRoom(data: Partial<Room>) {
 }
 
 export async function updateRoom(id: string, data: Partial<Room>) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -80,6 +85,7 @@ export async function updateRoom(id: string, data: Partial<Room>) {
 }
 
 export async function deleteRoom(id: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -93,6 +99,7 @@ export async function deleteRoom(id: string) {
 }
 
 export async function getRoomFeatures(filters: { category?: string; search?: string } = {}) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -115,6 +122,7 @@ export async function getRoomFeatures(filters: { category?: string; search?: str
 }
 
 export async function createRoomFeature(data: Partial<RoomFeature>) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -134,6 +142,7 @@ export async function createRoomFeature(data: Partial<RoomFeature>) {
 }
 
 export async function updateRoomFeature(id: string, data: Partial<RoomFeature>) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -155,6 +164,7 @@ export async function updateRoomFeature(id: string, data: Partial<RoomFeature>) 
 }
 
 export async function deleteRoomFeature(id: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -168,6 +178,7 @@ export async function deleteRoomFeature(id: string) {
 }
 
 export async function getRoomFeatureAssignments(roomId?: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -190,6 +201,7 @@ export async function getRoomFeatureAssignments(roomId?: string) {
 }
 
 export async function assignRoomFeature(roomId: string, featureId: string, notes?: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -208,6 +220,7 @@ export async function assignRoomFeature(roomId: string, featureId: string, notes
 }
 
 export async function removeRoomFeatureAssignment(id: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -221,6 +234,7 @@ export async function removeRoomFeatureAssignment(id: string) {
 }
 
 export async function getRoomAvailability(roomId?: string, filters: { fromDate?: string; toDate?: string } = {}) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -246,6 +260,7 @@ export async function getRoomAvailability(roomId?: string, filters: { fromDate?:
 }
 
 export async function createRoomAvailability(data: Partial<RoomAvailability>) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -268,6 +283,7 @@ export async function createRoomAvailability(data: Partial<RoomAvailability>) {
 }
 
 export async function updateRoomAvailability(id: string, data: Partial<RoomAvailability>) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -289,6 +305,7 @@ export async function updateRoomAvailability(id: string, data: Partial<RoomAvail
 }
 
 export async function deleteRoomAvailability(id: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {

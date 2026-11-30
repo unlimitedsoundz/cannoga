@@ -1,3 +1,4 @@
+import { staffOnly } from '@/lib/auth/guards';
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceRoleClient } from '@/utils/supabase/server-admin';
 
@@ -13,6 +14,9 @@ function getDateRange() {
 }
 
 export async function GET(request: NextRequest) {
+  const denied = await staffOnly();
+  if (denied) return denied;
+
   const { searchParams } = new URL(request.url);
   const recent = searchParams.get('recent') === 'true';
 

@@ -103,6 +103,26 @@ export async function POST(request: NextRequest) {
 
     const now = new Date().toISOString();
 
+    // Status guards: only unsettled payments can be approved, rejected or deleted.
+    const SETTLED_STATUSES = ['COMPLETED', 'verified', 'REFUNDED', 'refunded'];
+    const TUITION_ACTIONABLE = ['PENDING', 'pending', 'PENDING_VERIFICATION', 'pending_admin_verification', 'pending_proof'];
+    // Housing rows marked 'completed' appear in the queue until their invoice is settled
+    const HOUSING_ACTIONABLE = ['pending', 'PENDING', 'PENDING_VERIFICATION', 'completed', 'COMPLETED'];
+    const housingInvoiceSettled = isHousing && payment.invoice?.status === 'PAID';
+
+    if (action === 'delete') {
+        if ((!isHousing && SETTLED_STATUSES.includes(payment.status)) || housingInvoiceSettled ||
+            (isHousing && ['completed', 'COMPLETED'].includes(payment.status) && !payment.invoice)) {
+            return NextResponse.json({ error: 'Settled payments cannot be deleted' }, { status: 409 });
+        }
+    } else if (isHousing) {
+        if (!HOUSING_ACTIONABLE.includes(payment.status) || housingInvoiceSettled) {
+            return NextResponse.json({ error: `Payment is already ${payment.status}` }, { status: 409 });
+        }
+    } else if (!TUITION_ACTIONABLE.includes(payment.status)) {
+        return NextResponse.json({ error: `Payment is already ${payment.status}` }, { status: 409 });
+    }
+
     if (action === 'delete') {
         const table = isHousing ? 'housing_payments' : 'tuition_payments';
         const { error: delErr } = await adminClient
@@ -230,16 +250,22 @@ export async function POST(request: NextRequest) {
 
     if (action === 'approve') {
         // 1. Mark payment as COMPLETED
-        const { error: updateError } = await adminClient
+        // Conditional update so two concurrent approvals can't both settle the invoice
+        const { data: approvedRows, error: updateError } = await adminClient
             .from('tuition_payments')
             .update({
                 status: 'COMPLETED',
             })
-            .eq('id', paymentId);
+            .eq('id', paymentId)
+            .in('status', TUITION_ACTIONABLE)
+            .select('id');
 
         if (updateError) {
             console.error('[verify-wire] payment update error:', updateError);
             return NextResponse.json({ error: updateError.message }, { status: 500 });
+        }
+        if (!approvedRows || approvedRows.length === 0) {
+            return NextResponse.json({ error: 'Payment was already processed' }, { status: 409 });
         }
 
         // 2. If this is a housing deposit payment, update the linked housing_invoices and housing_applications
@@ -503,14 +529,16 @@ export async function POST(request: NextRequest) {
             .update({
                 status: 'FAILED',
             })
-            .eq('id', paymentId);
+            .eq('id', paymentId)
+            .in('status', TUITION_ACTIONABLE);
 
         if (updateError) {
             return NextResponse.json({ error: updateError.message }, { status: 500 });
         }
 
-        // Reset application status back to OFFER_ACCEPTED so student can retry
-        if (applicationId) {
+        // Reset application status back to OFFER_ACCEPTED so student can retry,
+        // but never demote an application that is already ENROLLED (e.g. a later installment)
+        if (applicationId && application?.status === 'PAYMENT_SUBMITTED') {
             await adminClient
                 .from('applications')
                 .update({ status: 'OFFER_ACCEPTED' })

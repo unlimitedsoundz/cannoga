@@ -1,9 +1,12 @@
 'use server';
 
+
+import { requireStaff } from '@/lib/auth/guards';
 import { createServiceRoleClient } from '@/utils/supabase/server-admin';
 import { InstructorAvailability } from '@/types/database';
 
 export async function getInstructorAvailability(filters: { instructorId?: string; dayOfWeek?: number; fromDate?: string; toDate?: string } = {}) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -36,6 +39,7 @@ export async function getInstructorAvailability(filters: { instructorId?: string
 }
 
 export async function getInstructorAvailabilityWeek(instructorId: string, startDate: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -60,6 +64,7 @@ export async function getInstructorAvailabilityWeek(instructorId: string, startD
 }
 
 export async function createInstructorAvailability(data: Partial<InstructorAvailability>) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -84,6 +89,7 @@ export async function createInstructorAvailability(data: Partial<InstructorAvail
 }
 
 export async function updateInstructorAvailability(id: string, data: Partial<InstructorAvailability>) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -105,6 +111,7 @@ export async function updateInstructorAvailability(id: string, data: Partial<Ins
 }
 
 export async function deleteInstructorAvailability(id: string) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -118,6 +125,7 @@ export async function deleteInstructorAvailability(id: string) {
 }
 
 export async function getInstructors() {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -135,6 +143,7 @@ export async function getInstructors() {
 }
 
 export async function bulkSetAvailability(instructorId: string, entries: { day_of_week: number; start_time: string; end_time: string; availability_type: string; effective_date: string; expiry_date?: string | null }[]) {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {

@@ -1,3 +1,4 @@
+import { voiceWebhookDenied } from '@/lib/auth/guards';
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceRoleClient } from '@/utils/supabase/server-admin';
 import {
@@ -125,6 +126,8 @@ function extractVapiToolCalls(message: any): Array<{ id: string; name: string; a
  * Compatible with Vapi Server Tools, Assistant tool-calls, and direct HTTP invocations.
  */
 export async function POST(request: NextRequest) {
+  const voiceDenied = voiceWebhookDenied(request);
+  if (voiceDenied) return voiceDenied;
   const adminClient = createServiceRoleClient();
 
   let body: any = {};

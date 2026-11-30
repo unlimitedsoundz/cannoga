@@ -48,6 +48,7 @@ export default function MyFinancePage() {
   const [admissionOffer, setAdmissionOffer] = useState<any>(null);
   const [page, setPage] = React.useState(1);
   const [loading, setLoading] = useState(true);
+  const [showNoInvoiceModal, setShowNoInvoiceModal] = useState(false);
 
   useEffect(() => {
     const fetchMyRecord = async () => {
@@ -209,7 +210,6 @@ const tabs = [
   const holdAmount = 0;
   const refundAmount = 0;
 
-  const [showNoInvoiceModal, setShowNoInvoiceModal] = useState(false);
 
   return (
     <div className="space-y-6">

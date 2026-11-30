@@ -1,9 +1,12 @@
 'use server';
 
+
+import { requireStaff } from '@/lib/auth/guards';
 import { createServiceRoleClient } from '@/utils/supabase/server-admin';
 import { TimetableAssignment, CourseSection, Module, Room } from '@/types/database';
 
 export async function getFacultyTimetable(facultyId: string, termId: string): Promise<TimetableAssignment[]> {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {
@@ -39,6 +42,7 @@ export async function getFacultyTimetable(facultyId: string, termId: string): Pr
 }
 
 export async function getFacultySections(facultyId: string, termId: string): Promise<CourseSection[]> {
+    await requireStaff();
   const adminClient = createServiceRoleClient();
 
   try {

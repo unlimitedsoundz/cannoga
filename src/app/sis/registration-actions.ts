@@ -1,8 +1,10 @@
 'use server';
 
 import { createServiceRoleClient } from '@/utils/supabase/server-admin';
+import { requireStudentAccess } from '@/lib/auth/guards';
 
 export async function registerForCourse(studentId: string, course: any, term: string) {
+    await requireStudentAccess(studentId);
     const supabase = createServiceRoleClient();
 
     if (!studentId || !course?.id) {
