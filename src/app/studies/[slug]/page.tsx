@@ -189,8 +189,18 @@ export default async function CourseDetailPage({ params }: Props) {
         } as any;
     }
 
-    // Fetch faculty and related academic courses in parallel
+    // Fetch faculty and related academic courses (preferring same school) in parallel
     const targetDeptId = c.departmentId || c.department?.id;
+    const targetSchoolId = c.schoolId || c.school?.id;
+    const siblingQuery = supabase
+        .from('Course')
+        .select('id, title, slug, degreeLevel, duration, description, school:School(slug)')
+        .neq('slug', slug)
+        .limit(8);
+    if (targetSchoolId && !String(targetSchoolId).startsWith('school-')) {
+        siblingQuery.eq('schoolId', targetSchoolId);
+    }
+
     const [facultyRes, siblingCoursesRes] = await Promise.all([
         targetDeptId
             ? supabase
@@ -199,11 +209,7 @@ export default async function CourseDetailPage({ params }: Props) {
                 .eq('departmentId', targetDeptId)
                 .limit(3)
             : Promise.resolve({ data: null }),
-        supabase
-            .from('Course')
-            .select('id, title, slug, degreeLevel, duration, description, school:School(slug)')
-            .neq('slug', slug)
-            .limit(8),
+        siblingQuery,
     ]);
 
     const relatedFaculty: Faculty[] = (facultyRes.data as any) || [];
@@ -352,7 +358,7 @@ export default async function CourseDetailPage({ params }: Props) {
                         />
                     </div>
                     <Link
-                        href={c.department ? `/schools/${deptSchoolSlug}/${c.department.slug}` : '/studies'}
+                        href={c.department ? `/schools/${deptSchoolSlug}/${c.department.slug}/` : '/studies/'}
                         className="text-black hover:text-slate-900 text-[11px] sm:text-xs font-bold tracking-wider uppercase inline-flex items-center gap-1.5 transition-colors shrink-0 max-w-full"
                     >
                         <ChevronLeft size={14} weight="bold" className="shrink-0" />
@@ -372,7 +378,7 @@ export default async function CourseDetailPage({ params }: Props) {
                             {c.description?.replace(/Cannoga College|Cannoga|Cannoga C\x6Fllege|SYKLI|College/gi, 'Cannoga College')}
                         </p>
                         <p className="text-black text-base leading-relaxed mb-8">
-                            Offered through the <Link href={c.department ? `/schools/${deptSchoolSlug}/${c.department.slug}` : '/schools'} className="text-[#0a151a] font-bold underline hover:text-sky-700 transition-colors">{c.department?.name || 'Department'}</Link> within the <Link href={`/schools/${deptSchoolSlug}/`} className="text-[#0a151a] font-bold underline hover:text-sky-700 transition-colors">{c.school?.name || 'School'}</Link>, this program provides students with direct access to Cannoga’s state-of-the-art academic resources, experiential learning laboratories, and comprehensive <Link href="/admissions/" className="text-[#0a151a] font-bold underline hover:text-sky-700 transition-colors">Admissions Services</Link>.
+                            Offered through the <Link href={c.department ? `/schools/${deptSchoolSlug}/${c.department.slug}/` : '/schools/'} className="text-[#0a151a] font-bold underline hover:text-sky-700 transition-colors">{c.department?.name || 'Department'}</Link> within the <Link href={`/schools/${deptSchoolSlug}/`} className="text-[#0a151a] font-bold underline hover:text-sky-700 transition-colors">{c.school?.name || 'School'}</Link>, this program provides students with direct access to Cannoga’s state-of-the-art academic resources, experiential learning laboratories, and comprehensive <Link href="/admissions/" className="text-[#0a151a] font-bold underline hover:text-sky-700 transition-colors">Admissions Services</Link>.
                         </p>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-6 border-t border-slate-100">

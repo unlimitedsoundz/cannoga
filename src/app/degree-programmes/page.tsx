@@ -6,6 +6,9 @@ import { AcademicSchoolsCarousel } from '@/components/home/AcademicSchoolsCarous
 import { createStaticClient } from '@/lib/supabase/static';
 import { DOMESTIC_TUITION, INTERNATIONAL_TUITION } from '@/utils/tuition';
 import { DliBanner } from '@/components/layout/DliBanner';
+import { mapCourseRowToProgramItem, ProgramItem } from '@/utils/programs';
+
+export const revalidate = 3600;
 
 const sections = [
     { id: 'programs-az', title: 'Programs Directory (A-Z)', content: '' },
@@ -33,10 +36,19 @@ function extractAnnualFee(jsonb: any, fallback: number): number {
 
 export default async function DegreeProgrammesPage() {
     const supabase = createStaticClient();
-    const { data: schools } = await supabase
-        .from('School')
-        .select('id, name, slug, description, imageUrl')
-        .order('name', { ascending: true });
+    const [{ data: schools }, { data: coursesRaw }] = await Promise.all([
+        supabase
+            .from('School')
+            .select('id, name, slug, description, imageUrl')
+            .order('name', { ascending: true }),
+        supabase
+            .from('Course')
+            .select('id, code, cip_code, title, degreeLevel, duration, credits, slug, description, schoolId, School(name, slug)')
+            .order('title', { ascending: true })
+            .limit(500),
+    ]);
+
+    const initialPrograms: ProgramItem[] = (coursesRaw || []).map(mapCourseRowToProgramItem);
 
     const tuitionDataMap: Record<string, { domestic: number; international: number }> = {
         CERTIFICATE: { domestic: DOMESTIC_TUITION.CERTIFICATE, international: INTERNATIONAL_TUITION.CERTIFICATE },
@@ -101,7 +113,7 @@ export default async function DegreeProgrammesPage() {
 
                     {/* Interactive Programs A-Z Directory Table View */}
                     <section id="programs-az" className="scroll-mt-32">
-                        <ProgramsAZTableView />
+                        <ProgramsAZTableView initialPrograms={initialPrograms} />
                     </section>
 
                     {/* Academic Schools Carousel */}

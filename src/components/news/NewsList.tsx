@@ -12,14 +12,16 @@ import { normalizeImageUrl } from '@/utils/imageUrl';
 
 interface NewsListProps {
     staticArticles?: any[];
+    initialItems?: any[];
 }
 
 const EMPTY_STATIC_ARTICLES: any[] = [];
 
-export default function NewsList({ staticArticles = EMPTY_STATIC_ARTICLES }: NewsListProps) {
-    const [items, setItems] = useState<any[]>([]);
-    const [filteredItems, setFilteredItems] = useState<any[]>([]);
-    const [loading, setLoading] = useState(true);
+export default function NewsList({ staticArticles = EMPTY_STATIC_ARTICLES, initialItems }: NewsListProps) {
+    const hasInitial = Boolean(initialItems && initialItems.length > 0);
+    const [items, setItems] = useState<any[]>(hasInitial ? initialItems! : []);
+    const [filteredItems, setFilteredItems] = useState<any[]>(hasInitial ? initialItems! : []);
+    const [loading, setLoading] = useState(!hasInitial);
     const [currentPage, setCurrentPage] = useState(1);
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('All');
@@ -28,6 +30,7 @@ export default function NewsList({ staticArticles = EMPTY_STATIC_ARTICLES }: New
     const categories = ['All', 'News', 'Events'];
 
     useEffect(() => {
+        if (hasInitial) return;
         async function fetchContent() {
             const supabase = createClient();
 
@@ -71,7 +74,7 @@ export default function NewsList({ staticArticles = EMPTY_STATIC_ARTICLES }: New
         }
 
         fetchContent();
-    }, [staticArticles]);
+    }, [staticArticles, hasInitial]);
 
     useEffect(() => {
         let filtered = items;
@@ -173,7 +176,7 @@ export default function NewsList({ staticArticles = EMPTY_STATIC_ARTICLES }: New
                 <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
                 {currentItems.map((item: any) => {
                     const isEvent = item.type === 'event';
-                    const href = isEvent ? `/news/events/${item.slug}` : `/news/${item.slug}`;
+                    const href = isEvent ? `/news/events/${item.slug}/` : `/news/${item.slug}/`;
                     const displayDate = formatToDDMMYYYY(item.sortDate);
                     const fallbackImage = "/images/admissions/events.jpg";
 

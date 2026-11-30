@@ -7,6 +7,8 @@ import { BreadcrumbSchema } from '@/components/seo/BreadcrumbSchema';
 import { Newspaper } from "@phosphor-icons/react/dist/ssr";
 import { Hero } from '@/components/layout/Hero';
 
+export const revalidate = 3600;
+
 export const metadata = {
     title: 'Newsroom, Press Releases & Event Calendar',
     description: 'Explore current Ottawa campus news, academic research breakthroughs, official press releases, and upcoming events at Cannoga College.',
@@ -17,20 +19,21 @@ export const metadata = {
 
 export default async function NewsPage() {
     const supabase = createStaticClient();
-    
-    const { data: recentNews } = await supabase
-        .from('News')
-        .select('slug, title, publishDate')
-        .eq('published', true)
-        .order('publishDate', { ascending: false })
-        .limit(6);
 
-    const { data: recentEvents } = await supabase
-        .from('Event')
-        .select('slug, title, date')
-        .eq('published', true)
-        .order('date', { ascending: true })
-        .limit(6);
+    const [{ data: allNews }, { data: allEvents }] = await Promise.all([
+        supabase
+            .from('News')
+            .select('id, slug, title, excerpt, imageUrl, publishDate')
+            .eq('published', true)
+            .order('publishDate', { ascending: false })
+            .limit(200),
+        supabase
+            .from('Event')
+            .select('id, slug, title, date, location, imageUrl, category')
+            .eq('published', true)
+            .order('date', { ascending: true })
+            .limit(200),
+    ]);
 
     const staticArticles = [
         {
@@ -40,22 +43,23 @@ export default async function NewsPage() {
             excerpt: 'Canada has become one of North America\'s premier study destinations. From world-class education to a thriving tech scene, discover why students are flocking to Ottawa.',
             imageUrl: '/images/news/why-study-in-ottawa.jpg',
             publishDate: '2026.02.14',
-            type: 'news',
-            sortDate: '2026.02.14',
+            type: 'news' as const,
+            sortDate: '2026-02-14',
             published: true,
         },
     ];
 
+    const dbNewsSlugs = new Set((allNews || []).map((n: any) => n.slug));
+    const uniqueStaticArticles = staticArticles.filter((a) => !dbNewsSlugs.has(a.slug));
+
     const allRecent = [
-        ...staticArticles.map(a => ({ ...a, type: 'news' as const })),
-        ...(recentNews || []).map(n => ({ ...n, type: 'news' as const })),
-        ...(recentEvents || []).map(e => ({ ...e, type: 'event' as const })),
-    ]
-        .sort((a, b) => {
-            const getDate = (x: any) => new Date(x.sortDate || x.publishDate || x.date || 0).getTime();
-            return getDate(b) - getDate(a);
-        })
-        .slice(0, 12);
+        ...uniqueStaticArticles,
+        ...(allNews || []).map((n: any) => ({ ...n, type: 'news' as const, sortDate: n.publishDate })),
+        ...(allEvents || []).map((e: any) => ({ ...e, type: 'event' as const, sortDate: e.date })),
+    ].sort((a, b) => {
+        const getDate = (x: any) => new Date(x.sortDate || x.publishDate || x.date || 0).getTime();
+        return getDate(b) - getDate(a);
+    });
 
     return (
         <div className="min-h-screen bg-white text-black antialiased font-sans pb-24">
@@ -85,21 +89,21 @@ export default async function NewsPage() {
 
             <div className="container mx-auto max-w-5xl px-4 py-16 space-y-16">
                 {/* SEARCHABLE FILTERABLE NEWS & EVENTS LIST */}
-                <NewsList staticArticles={staticArticles} />
+                <NewsList staticArticles={uniqueStaticArticles} initialItems={allRecent} />
 
                 {/* ARCHIVE DIRECTORY STYLED IN BORDERLESS ROWS */}
                 {allRecent.length > 0 && (
                     <section className="pt-12 border-t border-slate-200 space-y-6">
                         <div>
-                            <h2 className="text-3xl font-black text-black tracking-tight mb-2">Recent Announcements & Media Releases</h2>
+                            <h2 className="text-3xl font-black text-black tracking-tight mb-2">All Announcements, Press Releases &amp; Events</h2>
                             <p className="text-slate-600 text-sm font-medium">
-                                Direct links to all current campus press statements and scheduled academic symposiums.
+                                Direct links to all campus press statements, newsroom stories, and scheduled academic symposiums.
                             </p>
                         </div>
 
                         <div className="flex flex-col gap-4">
                             {allRecent.map((item: any) => {
-                                const href = item.type === 'event' ? `/news/events/${item.slug}` : `/news/${item.slug}`;
+                                const href = item.type === 'event' ? `/news/events/${item.slug}/` : `/news/${item.slug}/`;
                                 const rawDate = item.publishDate || item.date || '';
                                 const cleanDate = rawDate.includes('T') ? rawDate.split('T')[0] : rawDate.split(' ')[0];
 

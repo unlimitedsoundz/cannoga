@@ -20,23 +20,9 @@ import {
     CircleNotch
 } from '@phosphor-icons/react';
 import { getCIPCode } from '@/utils/cip-codes';
+import { ProgramItem, formatTuitionLabel, mapCourseRowToProgramItem } from '@/utils/programs';
 
-export interface ProgramItem {
-    id: string;
-    code?: string;
-    cip_code?: string;
-    name: string;
-    level: 'Certificate' | 'Diploma' | 'Advanced Diploma';
-    school: string;
-    duration: string;
-    credits: number;
-    coop: boolean;
-    pgwp: boolean;
-    tuitionDomestic: string;
-    tuitionInternational: string;
-    href: string;
-    description: string;
-}
+export type { ProgramItem };
 
 export function getSchoolSlug(schoolName: string): string {
     const s = (schoolName || '').toLowerCase();
@@ -505,26 +491,30 @@ const programsData: ProgramItem[] = [
     }
 ];
 
-const formatTuitionLabel = (level: string, isDomestic: boolean) =>
-    `$${getTuitionFeeSync(level, undefined, isDomestic).toLocaleString('en-US')}/yr`;
+interface ProgramsAZTableViewProps {
+    initialPrograms?: ProgramItem[];
+}
 
-export function ProgramsAZTableView() {
-    const [allPrograms, setAllPrograms] = useState<ProgramItem[]>(() => 
-        programsData.map((p, idx) => {
-            const schSlug = getSchoolSlug(p.school);
-            const deptSlug = getDeptSlug(p.name, p.school);
-            const domesticTuition = formatTuitionLabel(p.level, true);
-            const intlTuition = formatTuitionLabel(p.level, false);
-            return {
-                ...p,
-                code: `CAN-${100 + idx * 5}`,
-                tuitionDomestic: domesticTuition,
-                tuitionInternational: intlTuition,
-                href: `/schools/${schSlug}/${deptSlug}`
-            };
-        })
+export function ProgramsAZTableView({ initialPrograms }: ProgramsAZTableViewProps = {}) {
+    const hasInitial = Boolean(initialPrograms && initialPrograms.length > 0);
+    const [allPrograms, setAllPrograms] = useState<ProgramItem[]>(() =>
+        hasInitial
+            ? initialPrograms!
+            : programsData.map((p, idx) => {
+                const schSlug = getSchoolSlug(p.school);
+                const deptSlug = getDeptSlug(p.name, p.school);
+                const domesticTuition = formatTuitionLabel(p.level, true);
+                const intlTuition = formatTuitionLabel(p.level, false);
+                return {
+                    ...p,
+                    code: `CAN-${100 + idx * 5}`,
+                    tuitionDomestic: domesticTuition,
+                    tuitionInternational: intlTuition,
+                    href: `/schools/${schSlug}/${deptSlug}/`
+                };
+            })
     );
-    const [isLoading, setIsLoading] = useState<boolean>(true);
+    const [isLoading, setIsLoading] = useState<boolean>(!hasInitial);
     const [search, setSearch] = useState('');
     const [selectedLevel, setSelectedLevel] = useState<string>('All');
     const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
@@ -534,49 +524,21 @@ export function ProgramsAZTableView() {
 
     const levels = ['All', 'Certificate', 'Diploma', 'Advanced Diploma'];
 
-    // Fetch dynamic programs from Supabase Course table
+    // Fetch dynamic programs from Supabase Course table only when not provided via SSR
     useEffect(() => {
+        if (hasInitial) return;
         let isMounted = true;
         async function fetchDatabasePrograms() {
             try {
                 const supabase = createClient();
                 const { data: dbData, error } = await supabase
                     .from('Course')
-                    .select('id, code, cip_code, title, degreeLevel, duration, credits, slug, description, School(name)')
+                    .select('id, code, cip_code, title, degreeLevel, duration, credits, slug, description, School(name, slug)')
                     .order('title', { ascending: true })
-                    .limit(200);
+                    .limit(500);
 
                 if (!error && dbData && dbData.length > 0 && isMounted) {
-                    const dbMapped: ProgramItem[] = dbData.map((item: any) => {
-                        const schoolName = item.School?.name || 'School of Academic Studies';
-                        const levelFormatted: 'Certificate' | 'Diploma' | 'Advanced Diploma' = item.degreeLevel ? (
-                            (item.degreeLevel === 'MASTER' || item.degreeLevel === 'ADVANCED_DIPLOMA') ? 'Advanced Diploma' :
-                            item.degreeLevel === 'CERTIFICATE' ? 'Certificate' : 'Diploma'
-                        ) : 'Diploma';
-
-                        const domesticTuition = formatTuitionLabel(levelFormatted, true);
-                        const intlTuition = formatTuitionLabel(levelFormatted, false);
-
-                        const isPgwpEligible = levelFormatted === 'Advanced Diploma' || levelFormatted === 'Diploma';
-
-                        return {
-                            id: item.id,
-                            code: item.code || 'CAN-100',
-                            cip_code: item.cip_code || getCIPCode({ title: item.title, degreeLevel: item.degreeLevel }),
-                            name: item.title,
-                            level: levelFormatted,
-                            school: schoolName,
-                            duration: item.duration || '2 Years',
-                            credits: Number(item.credits) || (levelFormatted === 'Advanced Diploma' ? 90 : 60),
-                            coop: true,
-                            pgwp: isPgwpEligible,
-                            tuitionDomestic: domesticTuition,
-                            tuitionInternational: intlTuition,
-                            href: `/studies/${item.slug}`,
-                            description: item.description || `${item.title} program at Cannoga College.`
-                        };
-                    });
-
+                    const dbMapped: ProgramItem[] = dbData.map(mapCourseRowToProgramItem);
                     setAllPrograms(dbMapped);
                 }
             } catch (err) {
@@ -588,7 +550,7 @@ export function ProgramsAZTableView() {
 
         fetchDatabasePrograms();
         return () => { isMounted = false; };
-    }, []);
+    }, [hasInitial]);
 
     const filteredPrograms = useMemo(() => {
         return allPrograms

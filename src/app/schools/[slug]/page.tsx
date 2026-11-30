@@ -242,7 +242,7 @@ export default async function SchoolDetails({ params }: Props) {
                                 cta={{
                                     label: "View Department",
                                     linkComponentProps: {
-                                        href: `/schools/${school.slug}/${dept.slug}`
+                                        href: `/schools/${school.slug}/${dept.slug}/`
                                     }
                                 }}
                             />

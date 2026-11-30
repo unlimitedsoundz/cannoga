@@ -28,7 +28,7 @@ const getDepartmentBySlug = cache(async (dept_slug: string) => {
     return supabase
         .from('Department')
         .select(`
-            id, name, slug, description, imageUrl, schoolId,
+            id, name, slug, description, schoolId,
             school:School!inner(slug, name, id)
         `)
         .eq('slug', dept_slug)
@@ -143,7 +143,8 @@ export default async function DepartmentDetailPage({ params }: Props) {
             .from('Course')
             .select('id, slug, title, description, cip_code, duration, degreeLevel, departmentId, schoolId')
             .eq('departmentId', dept.id)
-            .limit(50),
+            .order('title', { ascending: true })
+            .limit(200),
     ]);
 
     function getDepartmentFaculty(deptSlug: string, deptName: string) {
@@ -266,8 +267,8 @@ export default async function DepartmentDetailPage({ params }: Props) {
                     <Breadcrumbs 
                         items={[
                             { label: 'Home', linkComponentProps: { href: '/' } },
-                            { label: 'Schools', linkComponentProps: { href: '/schools' } },
-                            { label: dept.school?.name || 'School', linkComponentProps: { href: `/schools/${slug}` } },
+                            { label: 'Schools', linkComponentProps: { href: '/schools/' } },
+                            { label: dept.school?.name || 'School', linkComponentProps: { href: `/schools/${slug}/` } },
                             { label: dept.name }
                         ]} 
                     />
