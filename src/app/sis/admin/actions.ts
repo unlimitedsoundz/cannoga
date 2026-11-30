@@ -111,7 +111,7 @@ export async function getSISStudentDetail(studentId: string) {
         user:profiles(first_name, last_name, email, phone_number, date_of_birth, address, city, country_of_residence, student_id, portal_access_disabled, sis_access_disabled),
         program:Course(title, school:School(name)),
         application:applications(id, application_number, status, course_id, user_id, personal_info, academic_history, submitted_at, created_at, course:Course(title, slug)),
-        enrollments:module_enrollments(id, student_id, module_id, semester_id, status, grade, grade_points, created_at, module:modules(code, title), semester:semesters(name))
+        enrollments:module_enrollments(id, student_id, module_id, semester_id, status, grade, created_at, module:modules(code, title), semester:semesters(name))
       `)
       .eq('id', studentId)
       .maybeSingle();
@@ -368,7 +368,7 @@ export async function getSISAcademicPrograms() {
     const { data, error } = await adminClient
       .from('Course')
       .select(`
-        id, slug, title, code, degreeLevel, programType, duration, credits, studyMode, schoolId, departmentId, createdAt, updatedAt,
+        id, slug, title, code, degreeLevel, duration, credits, studyMode, schoolId, departmentId, createdAt, updatedAt,
         school:School(name, slug),
         departmentId:Department(name, slug)
       `)
@@ -397,7 +397,7 @@ export async function getSISAcademicProgram(id: string) {
     const { data, error } = await adminClient
       .from('Course')
       .select(`
-        id, slug, title, code, degreeLevel, programType, duration, credits, studyMode, description, schoolId, departmentId, createdAt, updatedAt,
+        id, slug, title, code, degreeLevel, duration, credits, studyMode, description, schoolId, departmentId, createdAt, updatedAt,
         school:School(name, slug),
         departmentId:Department(name, slug)
       `)
@@ -483,7 +483,7 @@ export async function getSISRegistrationById(id: string) {
     const { data, error } = await adminClient
       .from('module_enrollments')
       .select(`
-        id, student_id, module_id, semester_id, status, grade, grade_points, created_at,
+        id, student_id, module_id, semester_id, status, grade, created_at,
         student:students(student_id, enrollment_status, user:profiles(first_name, last_name, email)),
         module:modules(code, title, credits, description),
         semester:semesters(name, start_date, end_date)
@@ -508,7 +508,7 @@ export async function getSISRegistrations() {
     const { data, error } = await adminClient
       .from('module_enrollments')
       .select(`
-        id, student_id, module_id, semester_id, status, grade, grade_points, created_at,
+        id, student_id, module_id, semester_id, status, grade, created_at,
         student:students(student_id, enrollment_status, user:profiles(first_name, last_name)),
         module:modules(code, title),
         semester:semesters(name)
@@ -561,7 +561,7 @@ export async function getSISFaculty() {
       .select(`
         id, name, role, bio, imageUrl, email, schoolId, departmentId, createdAt,
         school:School(name),
-        departmentId:Department(name)
+        departmentId:Department!departmentId(name)
       `)
       .order('name', { ascending: true });
 
