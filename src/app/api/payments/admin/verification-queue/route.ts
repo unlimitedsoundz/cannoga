@@ -85,6 +85,52 @@ export async function GET() {
         console.error('[GET /api/payments/admin/verification-queue] housing error:', housingError);
     }
 
+    // Legacy rows: proofs submitted before submit-proof saved the bank ref on the payment row
+    // (and rows where the PENDING_VERIFICATION constraint fallback left them as PENDING) can only be
+    // recognised by the wire_proof_submitted notification that submit-proof inserted at the time.
+    const pendingRefs = Array.from(new Set([
+        ...(tuitionData || []).map((t: any) => t.transaction_reference),
+        ...(housingData || []).map((h: any) => h.transaction_reference),
+    ].filter(Boolean)));
+
+    const legacyProofByRef = new Map<string, { student_bank_ref: string | null; created_at: string | null }>();
+    if (pendingRefs.length > 0) {
+        const { data: proofNotifs, error: notifError } = await adminClient
+            .from('notifications')
+            .select('metadata, created_at')
+            .eq('type', 'wire_proof_submitted')
+            .in('metadata->>tracking_ref', pendingRefs)
+            .order('created_at', { ascending: false });
+
+        if (notifError) {
+            console.error('[GET /api/payments/admin/verification-queue] proof notification lookup error:', notifError);
+        }
+        for (const n of proofNotifs || []) {
+            const ref = (n as any).metadata?.tracking_ref;
+            if (ref && !legacyProofByRef.has(ref)) {
+                legacyProofByRef.set(ref, {
+                    student_bank_ref: (n as any).metadata?.student_bank_ref ?? null,
+                    created_at: (n as any).created_at ?? null,
+                });
+            }
+        }
+    }
+
+    // A row counts as "proof submitted" if submit-proof marked it, a bank ref exists, its status can only
+    // be reached after proof, or a legacy proof notification exists. Everything else is "awaiting proof"
+    // (checkout started, transfer details viewed) and is still returned so nothing silently disappears.
+    const SUBMITTED_STATUSES = ['PENDING_VERIFICATION', 'pending_admin_verification', 'completed', 'COMPLETED'];
+    const resolveProof = (status: string, meta: any, ref: string | null, createdAt: string) => {
+        const legacy = ref ? legacyProofByRef.get(ref) : undefined;
+        const bankRef: string | null = meta?.student_bank_ref || legacy?.student_bank_ref || null;
+        const submitted = meta?.step === 'proof_submitted' || !!bankRef || !!legacy || SUBMITTED_STATUSES.includes(status);
+        return {
+            proof_status: submitted ? 'SUBMITTED' : 'AWAITING_PROOF',
+            student_proof_ref: bankRef,
+            proof_submitted_at: submitted ? (meta?.proof_submitted_at || legacy?.created_at || createdAt) : null,
+        };
+    };
+
     // Format tuition items
     const tuitionQueue = (tuitionData || []).map((item: any) => ({
         ...item,
@@ -95,8 +141,7 @@ export async function GET() {
         local_amount: item.fx_metadata?.localAmount || item.amount,
         exchange_rate_applied: item.fx_metadata?.rate || 1,
         country_code: item.country || item.fx_metadata?.country_code,
-        student_proof_ref: item.fx_metadata?.student_bank_ref || item.transaction_reference,
-        proof_submitted_at: item.created_at,
+        ...resolveProof(item.status, item.fx_metadata, item.transaction_reference, item.created_at),
     }));
 
     // Format housing items — skip fully settled invoices
@@ -122,8 +167,7 @@ export async function GET() {
             local_amount: h.amount,
             exchange_rate_applied: 1,
             country_code: null,
-            student_proof_ref: h.transaction_reference,
-            proof_submitted_at: h.created_at,
+            ...resolveProof(h.status, h.metadata, h.transaction_reference, h.created_at),
             application: h.student?.application
                 ? { ...h.student.application, user: h.student?.user }
                 : {
@@ -139,5 +183,12 @@ export async function GET() {
     const formattedQueue = [...tuitionQueue, ...housingQueue]
         .sort((a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
-    return NextResponse.json({ queue: formattedQueue, count: formattedQueue.length });
+    const submittedCount = formattedQueue.filter((q: any) => q.proof_status === 'SUBMITTED').length;
+
+    return NextResponse.json({
+        queue: formattedQueue,
+        count: formattedQueue.length,
+        submittedCount,
+        awaitingProofCount: formattedQueue.length - submittedCount,
+    });
 }

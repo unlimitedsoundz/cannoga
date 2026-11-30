@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
     if (isUUID) {
         const { data: tuitionPayment } = await adminSupabase
             .from('tuition_payments')
-            .select('id, status, offer_id, transaction_reference, amount, country, currency, offer:admission_offers(application_id)')
+            .select('id, status, offer_id, student_id, transaction_reference, amount, country, currency, fx_metadata, offer:admission_offers(application_id, application:applications(user_id))')
             .eq('id', paymentId)
             .maybeSingle();
         if (tuitionPayment) payment = tuitionPayment;
@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
     if (!payment && lookupRef) {
         const { data: tuitionByRef } = await adminSupabase
             .from('tuition_payments')
-            .select('id, status, offer_id, transaction_reference, amount, country, currency, offer:admission_offers(application_id)')
+            .select('id, status, offer_id, student_id, transaction_reference, amount, country, currency, fx_metadata, offer:admission_offers(application_id, application:applications(user_id))')
             .eq('transaction_reference', lookupRef)
             .maybeSingle();
         if (tuitionByRef) payment = tuitionByRef;
@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
         // 2. Check housing_payments table by id
         const { data: housingPayment } = await adminSupabase
             .from('housing_payments')
-            .select('id, status, transaction_reference, amount, currency, metadata')
+            .select('id, status, student_id, transaction_reference, amount, currency, metadata')
             .eq('id', paymentId)
             .maybeSingle();
 
@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
         // Check housing_payments table by transaction_reference
         const { data: housingByRef } = await adminSupabase
             .from('housing_payments')
-            .select('id, status, transaction_reference, amount, currency, metadata')
+            .select('id, status, student_id, transaction_reference, amount, currency, metadata')
             .eq('transaction_reference', lookupRef)
             .maybeSingle();
 
@@ -77,25 +77,33 @@ export async function POST(request: NextRequest) {
     }
 
     if (!payment) {
-        // 3. Fallback: try finding most recent pending payment for user
-        const { data: recentPay } = await adminSupabase
-            .from('tuition_payments')
-            .select('id, status, offer_id, transaction_reference, amount, country, currency, offer:admission_offers(application_id)')
-            .order('created_at', { ascending: false })
-            .limit(1)
-            .maybeSingle();
+        return NextResponse.json({ error: 'Payment not found' }, { status: 404 });
+    }
 
-        if (recentPay) {
-            payment = recentPay;
-        } else {
-            return NextResponse.json({ error: 'Payment not found' }, { status: 404 });
-        }
+    // Ownership: the payment must belong to the signed-in student, either through their
+    // students row / auth user id, or through the application behind the admission offer.
+    const { data: studentRows } = await adminSupabase
+        .from('students')
+        .select('id')
+        .eq('user_id', user.id);
+    const ownIds = new Set<string>([user.id, ...((studentRows || []).map((s: any) => s.id))]);
+    const offerOwnerId = (payment as any)?.offer?.application?.user_id;
+    const ownsPayment = (payment.student_id && ownIds.has(payment.student_id)) || offerOwnerId === user.id;
+    if (!ownsPayment) {
+        // Same response as a missing payment so references can't be probed
+        return NextResponse.json({ error: 'Payment not found' }, { status: 404 });
+    }
+
+    // Settled payments must never be reopened by a student
+    const settledStatuses = ['COMPLETED', 'completed', 'verified', 'REFUNDED', 'refunded'];
+    if (settledStatuses.includes(payment.status)) {
+        return NextResponse.json({ error: 'This payment has already been settled' }, { status: 409 });
     }
 
     // Allow proof submission to progress the payment record into the pending verification queue
     const allowedStatuses = ['PENDING', 'pending', 'pending_proof', 'PENDING_VERIFICATION', 'INITIATED', 'PROCESSING'];
     if (!allowedStatuses.includes(payment.status)) {
-        // If payment was previously COMPLETED, FAILED, or in another state, reset to pending
+        // If payment was previously FAILED (rejected) or in another unsettled state, reset to pending
         // so the new proof is captured and queued for finance team verification.
         const targetTable = isHousingTable ? 'housing_payments' : 'tuition_payments';
         const { error: resetErr } = await adminSupabase
@@ -113,10 +121,23 @@ export async function POST(request: NextRequest) {
     let updated = null;
     const targetTable = isHousingTable ? 'housing_payments' : 'tuition_payments';
 
+    // Persist the student's bank reference (e.g. NIP session ID) on the payment row itself,
+    // and mark the step so the verification queue can tell submitted proofs from abandoned checkouts.
+    const proofFields = {
+        student_bank_ref: String(bankRef).trim(),
+        proof_url: proofUrl ?? null,
+        proof_submitted_at: new Date().toISOString(),
+        step: 'proof_submitted',
+    };
+    const metadataPatch = isHousingTable
+        ? { metadata: { ...(payment.metadata || {}), ...proofFields } }
+        : { fx_metadata: { ...(payment.fx_metadata || {}), ...proofFields } };
+
     const { data: updatedRecord, error: updateError } = await adminSupabase
         .from(targetTable)
         .update({
             status: isHousingTable ? 'pending' : 'PENDING_VERIFICATION',
+            ...metadataPatch,
         })
         .eq('id', payment.id)
         .select()
@@ -128,6 +149,7 @@ export async function POST(request: NextRequest) {
             .from(targetTable)
             .update({
                 status: isHousingTable ? 'pending' : 'PENDING',
+                ...metadataPatch,
             })
             .eq('id', payment.id)
             .select()
