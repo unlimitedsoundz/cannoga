@@ -954,33 +954,34 @@ export const voiceTools: ToolDefinition[] = [
   },
   {
     name: 'lookup_student',
-    description: 'Search and retrieve student or applicant records from the database by student ID (e.g. CC6883340), application number, student name, email, phone, or program. Returns enrollment status, applied/registered program, tuition fee, deposit paid status, balances, and payment deadlines with a voice-optimized summary.',
+    description: 'Search and retrieve enrolled students, prospective applicants who are applying, or admitted applicants confirming their admission status by full name, application number (e.g. CC0942568), student ID (e.g. CC6883340), email, or phone. Returns admission confirmation, intake, Letter of Acceptance status, required documents, tuition deposit/balance, and payment deadlines with a voice-optimized summary.',
     parameters: {
       type: 'object',
       properties: {
-        query: { type: 'string', description: 'General search term: student ID, name, email, phone number, application number, or program.' },
-        student_id: { type: 'string', description: 'Student ID (e.g. CC6883340 or digits 6883340) or application number.' },
+        query: { type: 'string', description: 'General search term: full name, student ID, email, phone number, or application number.' },
+        student_id: { type: 'string', description: 'Student ID (e.g. CC0942568 or digits 0942568) or application number.' },
         name: { type: 'string', description: 'Student or applicant name (first name, last name, or full name).' },
         email: { type: 'string', description: 'Student or applicant email address.' },
         phone: { type: 'string', description: 'Student or applicant phone number.' },
-        application_number: { type: 'string', description: 'Application reference number (e.g. SK0782734 or CC3050222).' },
+        application_number: { type: 'string', description: 'Application reference number (e.g. CC0942568 or SK0782734).' },
         record_type: {
           type: 'string',
           enum: ['all', 'student', 'applicant'],
-          description: 'Filter by record type: "all" for both students and applicants, "student" for enrolled students only, "applicant" for applicants only. Defaults to "all".'
+          description: 'Filter by record type: "all" for enrolled students, applicants, and prospective portal accounts, "student" for enrolled students only, "applicant" for applicants and prospective accounts only. Defaults to "all".'
         },
       },
       required: [],
     },
     async execute(args: Record<string, any>, context: ToolContext): Promise<ToolResult> {
       try {
+        const hasExplicit = Boolean(args.query || args.student_id || args.name || args.email || args.phone || args.application_number);
         const res = await lookupStudentOrApplicant({
           query: args.query,
-          student_id: args.student_id || context.studentId,
+          student_id: args.student_id || (!hasExplicit ? context.studentId : undefined),
           name: args.name,
           email: args.email,
-          phone: args.phone || context.callerPhone,
-          application_number: args.application_number || context.applicationId,
+          phone: args.phone || (!hasExplicit ? context.callerPhone : undefined),
+          application_number: args.application_number || (!hasExplicit ? context.applicationId : undefined),
           record_type: args.record_type || 'all',
           limit: args.limit ? Number(args.limit) : 5,
         }, context.adminClient);
@@ -998,13 +999,14 @@ export const voiceTools: ToolDefinition[] = [
   },
   {
     name: 'lookup_applicant',
-    description: 'Search and retrieve applicant records from the database by application number, applicant name, student ID, email, phone, or program. Returns application status, program, tuition deposit requirement, and deadlines.',
+    description: 'Search and retrieve prospective or admitted applicant records (including applications in review, documents required, admitted, offer accepted, draft, or registered portal accounts) by full name, application number, student ID, email, or phone. Returns admission confirmation, intake, Letter of Acceptance status, tuition deposit requirement, and deadlines.',
     parameters: {
       type: 'object',
       properties: {
-        query: { type: 'string', description: 'Search term: application number, name, email, phone, or program.' },
-        application_number: { type: 'string', description: 'Application reference number (e.g. SK0782734).' },
-        name: { type: 'string', description: 'Applicant full name or last name.' },
+        query: { type: 'string', description: 'Search term: full name, application number, student ID, email, or phone.' },
+        application_number: { type: 'string', description: 'Application reference number (e.g. CC0942568).' },
+        student_id: { type: 'string', description: 'Student ID (e.g. CC0942568).' },
+        name: { type: 'string', description: 'Applicant full name, first name, or last name.' },
         email: { type: 'string', description: 'Applicant email address.' },
         phone: { type: 'string', description: 'Applicant phone number.' },
       },
@@ -1012,13 +1014,14 @@ export const voiceTools: ToolDefinition[] = [
     },
     async execute(args: Record<string, any>, context: ToolContext): Promise<ToolResult> {
       try {
+        const hasExplicit = Boolean(args.query || args.student_id || args.name || args.email || args.phone || args.application_number);
         const res = await lookupStudentOrApplicant({
           query: args.query,
-          application_number: args.application_number || context.applicationId,
-          student_id: args.student_id || context.studentId,
+          application_number: args.application_number || (!hasExplicit ? context.applicationId : undefined),
+          student_id: args.student_id || (!hasExplicit ? context.studentId : undefined),
           name: args.name,
           email: args.email,
-          phone: args.phone || context.callerPhone,
+          phone: args.phone || (!hasExplicit ? context.callerPhone : undefined),
           record_type: 'applicant',
           limit: args.limit ? Number(args.limit) : 5,
         }, context.adminClient);

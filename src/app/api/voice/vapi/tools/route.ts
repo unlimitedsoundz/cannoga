@@ -3,11 +3,122 @@ import { createServiceRoleClient } from '@/utils/supabase/server-admin';
 import {
   lookupStudentOrApplicant,
   VAPI_STUDENT_LOOKUP_TOOL_DEFINITION,
-  type StudentLookupParams
+  type StudentLookupParams,
 } from '@/lib/voice/student-lookup';
 import { getToolByName } from '@/lib/voice/tools';
 
 export const runtime = 'nodejs';
+
+const LOOKUP_TOOL_NAMES = new Set([
+  'lookup_student',
+  'lookup_applicant',
+  'lookup_student_or_applicant',
+  'student_lookup',
+  'applicant_lookup',
+  'check_admission',
+  'confirm_admission',
+  'check_admission_status',
+  'check_application_status',
+  'get_application_status',
+]);
+
+function parseArgs(raw: any): Record<string, any> {
+  if (!raw) return {};
+  if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw);
+      return typeof parsed === 'object' && parsed !== null ? parsed : { query: raw };
+    } catch {
+      return { query: raw };
+    }
+  }
+  return typeof raw === 'object' ? raw : {};
+}
+
+function normalizeLookupParams(
+  args: Record<string, any>,
+  toolName: string,
+  callerPhone?: string
+): StudentLookupParams {
+  const firstName = args.first_name || args.firstName;
+  const lastName = args.last_name || args.lastName;
+  const name =
+    args.name ||
+    args.full_name ||
+    args.fullName ||
+    args.student_name ||
+    args.studentName ||
+    args.applicant_name ||
+    args.applicantName ||
+    ([firstName, lastName].filter(Boolean).join(' ') || undefined);
+
+  const query = args.query || args.search || args.search_term || args.q;
+  const student_id = args.student_id || args.studentId;
+  const application_number =
+    args.application_number || args.applicationNumber || args.application_id || args.applicationId;
+  const email = args.email || args.email_address || args.emailAddress;
+  const explicitPhone = args.phone || args.phone_number || args.phoneNumber;
+
+  const hasExplicitIdentifier = Boolean(
+    query || name || student_id || application_number || email || explicitPhone
+  );
+
+  // Only fall back to caller phone when the model did not pass any explicit search identifier
+  const phone = explicitPhone || (!hasExplicitIdentifier ? callerPhone : undefined);
+
+  const rawRecordType = args.record_type || args.recordType;
+  const defaultRecordType =
+    toolName === 'lookup_applicant' || toolName === 'applicant_lookup' ? 'applicant' : 'all';
+
+  return {
+    query,
+    student_id,
+    name,
+    first_name: firstName,
+    last_name: lastName,
+    email,
+    phone,
+    application_number,
+    record_type: (rawRecordType || defaultRecordType) as StudentLookupParams['record_type'],
+    limit: args.limit ? Number(args.limit) : 5,
+  };
+}
+
+/**
+ * Extract normalized tool calls from all supported Vapi webhook payload shapes:
+ * - message.toolCalls: [{ id, function: { name, arguments } }]
+ * - message.toolCallList: [{ id, name, arguments }]
+ * - message.toolWithToolCallList: [{ name, toolCall: { id, parameters } }]
+ */
+function extractVapiToolCalls(message: any): Array<{ id: string; name: string; args: Record<string, any> }> {
+  if (!message || typeof message !== 'object') return [];
+
+  if (Array.isArray(message.toolCallList) && message.toolCallList.length > 0) {
+    return message.toolCallList.map((tc: any, idx: number) => ({
+      id: tc.id || `tool_call_${idx}`,
+      name: tc.name || tc.function?.name || 'lookup_student',
+      args: parseArgs(tc.arguments ?? tc.parameters ?? tc.function?.arguments),
+    }));
+  }
+
+  if (Array.isArray(message.toolCalls) && message.toolCalls.length > 0) {
+    return message.toolCalls.map((tc: any, idx: number) => ({
+      id: tc.id || `tool_call_${idx}`,
+      name: tc.function?.name || tc.name || 'lookup_student',
+      args: parseArgs(tc.function?.arguments ?? tc.arguments ?? tc.parameters),
+    }));
+  }
+
+  if (Array.isArray(message.toolWithToolCallList) && message.toolWithToolCallList.length > 0) {
+    return message.toolWithToolCallList.map((entry: any, idx: number) => ({
+      id: entry.toolCall?.id || `tool_call_${idx}`,
+      name: entry.name || entry.toolCall?.name || 'lookup_student',
+      args: parseArgs(entry.toolCall?.parameters ?? entry.toolCall?.arguments),
+    }));
+  }
+
+  return [];
+}
 
 /**
  * Handle Vapi Tool Calls and Custom Tool Webhooks
@@ -23,41 +134,22 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 
-  // 1. Check if this is a standard Vapi tool-calls webhook
-  // Format: { message: { type: 'tool-calls', toolCalls: [...], call: { id, customer, ... } } }
+  // 1. Standard Vapi tool-calls webhook (supports toolCalls, toolCallList, toolWithToolCallList)
   const message = body?.message;
-  const isVapiToolCalls = message && message.type === 'tool-calls' && Array.isArray(message.toolCalls);
+  const vapiCalls = message?.type === 'tool-calls' ? extractVapiToolCalls(message) : [];
 
-  if (isVapiToolCalls) {
-    const toolCalls: any[] = message.toolCalls;
+  if (vapiCalls.length > 0) {
     const callMetadata = message.call || {};
     const callerPhone = callMetadata.customer?.number || body.caller_phone;
 
     const results = await Promise.all(
-      toolCalls.map(async (tc: any) => {
-        const toolCallId = tc.id;
-        const fn = tc.function || {};
-        const toolName = fn.name;
-        let args = fn.arguments || {};
-
-        if (typeof args === 'string') {
-          try {
-            args = JSON.parse(args);
-          } catch {
-            args = { query: args };
-          }
-        }
-
-        // If caller phone is available and query/phone is missing, inject it as fallback
-        if (callerPhone && !args.query && !args.student_id && !args.phone) {
-          args.phone = callerPhone;
-        }
-
-        if (toolName === 'lookup_student' || toolName === 'lookup_applicant' || toolName === 'lookup_student_or_applicant') {
-          const lookupRes = await lookupStudentOrApplicant(args as StudentLookupParams, adminClient);
+      vapiCalls.map(async ({ id: toolCallId, name: toolName, args }) => {
+        if (LOOKUP_TOOL_NAMES.has(toolName)) {
+          const lookupParams = normalizeLookupParams(args, toolName, callerPhone);
+          const lookupRes = await lookupStudentOrApplicant(lookupParams, adminClient);
           return {
             toolCallId,
-            result: lookupRes.voice_summary || lookupRes.message
+            result: lookupRes.voice_summary || lookupRes.message,
           };
         }
 
@@ -69,128 +161,108 @@ export async function POST(request: NextRequest) {
               callId: callMetadata.id || 'vapi-' + Date.now(),
               sessionId: callMetadata.id || 'vapi-session',
               callerPhone,
-              adminClient
+              adminClient,
             };
             const toolExecRes = await generalTool.execute(args, context as any);
             return {
               toolCallId,
-              result: toolExecRes.message || JSON.stringify(toolExecRes.data || toolExecRes)
+              result: toolExecRes.message || JSON.stringify(toolExecRes.data || toolExecRes),
             };
           } catch (err: any) {
             return {
               toolCallId,
-              result: `Error executing ${toolName}: ${err.message}`
+              result: `Error executing ${toolName}: ${err.message}`,
             };
           }
         }
 
         return {
           toolCallId,
-          result: `Unknown tool: ${toolName}`
+          result: `Unknown tool: ${toolName}`,
         };
       })
     );
 
-    // Return in standard Vapi response format
     return NextResponse.json({ results });
   }
 
-  // 2. Direct single tool call or direct arguments payload
-  // e.g. { tool_name: "lookup_student", arguments: { ... } } or { query: "...", student_id: "..." }
-  const toolName = body.tool_name || body.toolName || body.name || 'lookup_student';
-  let args = body.arguments || body.args || body;
-  if (typeof args === 'string') {
-    try {
-      args = JSON.parse(args);
-    } catch {
-      args = { query: args };
-    }
-  }
-
-  // If payload is wrapped in toolCall: { id: "...", function: { ... } }
+  // 2. Single toolCall wrapper: { toolCall: { id, function: { name, arguments } } }
   const singleToolCall = body.toolCall || body.tool_call;
   if (singleToolCall) {
     const callId = singleToolCall.id || 'call_default';
-    const fnName = singleToolCall.function?.name || 'lookup_student';
-    let fnArgs = singleToolCall.function?.arguments || {};
-    if (typeof fnArgs === 'string') {
-      try {
-        fnArgs = JSON.parse(fnArgs);
-      } catch {
-        fnArgs = { query: fnArgs };
-      }
-    }
+    const fnName = singleToolCall.function?.name || singleToolCall.name || 'lookup_student';
+    const fnArgs = parseArgs(singleToolCall.function?.arguments ?? singleToolCall.arguments ?? singleToolCall.parameters);
+    const lookupParams = normalizeLookupParams(fnArgs, fnName, body.caller_phone || body.callerPhone);
 
-    const lookupRes = await lookupStudentOrApplicant(fnArgs as StudentLookupParams, adminClient);
+    const lookupRes = await lookupStudentOrApplicant(lookupParams, adminClient);
     return NextResponse.json({
       results: [
         {
           toolCallId: callId,
-          result: lookupRes.voice_summary || lookupRes.message
-        }
+          result: lookupRes.voice_summary || lookupRes.message,
+        },
       ],
-      ...lookupRes
+      ...lookupRes,
     });
   }
 
-  // Default execution for student/applicant lookup
-  const lookupParams: StudentLookupParams = {
-    query: args.query,
-    student_id: args.student_id || args.studentId,
-    name: args.name,
-    email: args.email,
-    phone: args.phone || args.caller_phone || args.callerPhone,
-    application_number: args.application_number || args.applicationNumber,
-    record_type: args.record_type || args.recordType || 'all',
-    limit: args.limit ? Number(args.limit) : 5
-  };
+  // 3. Direct single tool call or direct arguments payload
+  const toolName = body.tool_name || body.toolName || 'lookup_student';
+  const rawArgs = parseArgs(body.arguments || body.args || body);
+  const lookupParams = normalizeLookupParams(rawArgs, toolName, body.caller_phone || body.callerPhone);
 
   const lookupResult = await lookupStudentOrApplicant(lookupParams, adminClient);
 
-  // Return both Vapi results array AND detailed object for REST consumers
   return NextResponse.json({
     results: [
       {
         toolCallId: body.id || 'tool_student_lookup',
-        result: lookupResult.voice_summary
-      }
+        result: lookupResult.voice_summary,
+      },
     ],
-    ...lookupResult
+    ...lookupResult,
   });
 }
 
 /**
- * Return tool definition and configuration guide for Vapi
+ * Return tool definition and configuration guide for Vapi, or perform a live search via GET params.
  */
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
-  const query = searchParams.get('query') || searchParams.get('student_id') || searchParams.get('name') || searchParams.get('q');
+  const query = searchParams.get('query') || searchParams.get('q') || undefined;
+  const student_id = searchParams.get('student_id') || searchParams.get('studentId') || undefined;
+  const name = searchParams.get('name') || searchParams.get('full_name') || undefined;
+  const email = searchParams.get('email') || undefined;
+  const phone = searchParams.get('phone') || undefined;
+  const application_number =
+    searchParams.get('application_number') || searchParams.get('applicationNumber') || undefined;
 
-  // If query parameters are provided, perform a live search
-  if (query) {
+  if (query || student_id || name || email || phone || application_number) {
     const adminClient = createServiceRoleClient();
-    const params: StudentLookupParams = {
-      query,
-      student_id: searchParams.get('student_id') || undefined,
-      name: searchParams.get('name') || undefined,
-      email: searchParams.get('email') || undefined,
-      phone: searchParams.get('phone') || undefined,
-      application_number: searchParams.get('application_number') || undefined,
-      record_type: (searchParams.get('record_type') as any) || 'all',
-      limit: searchParams.get('limit') ? Number(searchParams.get('limit')) : 5
-    };
-    const result = await lookupStudentOrApplicant(params, adminClient);
+    const result = await lookupStudentOrApplicant(
+      {
+        query,
+        student_id,
+        name,
+        email,
+        phone,
+        application_number,
+        record_type: (searchParams.get('record_type') as any) || 'all',
+        limit: searchParams.get('limit') ? Number(searchParams.get('limit')) : 5,
+      },
+      adminClient
+    );
     return NextResponse.json(result);
   }
 
-  // Otherwise, return the Vapi tool specification
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://cannogacollege.ca';
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://cannogacollege.ca').replace(/\/$/, '');
   return NextResponse.json({
     tool: VAPI_STUDENT_LOOKUP_TOOL_DEFINITION,
     vapi_configuration: {
       type: 'function',
-      server_url: `${siteUrl}/api/voice/vapi/tools`,
-      instructions: 'In your Vapi dashboard, add a Custom Tool / Server Tool. Set Server URL to this endpoint and copy the "tool" object into the tool definition.'
-    }
+      server_url: `${siteUrl}/api/voice/vapi/tools/`,
+      instructions:
+        'In your Vapi dashboard, add a Custom Tool / Server Tool. Set Server URL to this endpoint (with trailing slash) and copy the "tool" object into the tool definition.',
+    },
   });
 }
