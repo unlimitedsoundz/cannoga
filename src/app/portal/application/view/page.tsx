@@ -496,6 +496,8 @@ function ViewApplicationContent() {
     const hasOffer = !!offer;
     const hasInvoice = !!offer?.invoice_pushed;
     const hasPayments = payments.length > 0;
+    // Rejected/cancelled payments don't count, so the student is prompted to pay the invoice again
+    const hasActivePayments = payments.some((p: any) => !['FAILED', 'failed', 'CANCELLED', 'cancelled'].includes(p.status));
     const showOfferButton = hasOffer || ['ADMITTED', 'OFFER_ACCEPTED', 'PAYMENT_SUBMITTED', 'ENROLLED'].includes(application.status);
 
     // If an offer exists (regardless of whether status was updated to ADMITTED), treat as at least step 2
@@ -529,7 +531,7 @@ function ViewApplicationContent() {
                             View Offer
                         </Link>
                     )}
-                    {hasInvoice && !hasPayments && application.status !== 'PAYMENT_SUBMITTED' && (
+                    {hasInvoice && !hasActivePayments && application.status !== 'PAYMENT_SUBMITTED' && (
                         <Link
                             href={`/portal/application/payment/?id=${application.id}`}
                             className="px-4 py-2 bg-neutral-900 text-white border border-neutral-900 rounded-sm text-[11px] font-bold hover:bg-neutral-800 transition-all"
@@ -609,7 +611,7 @@ function ViewApplicationContent() {
                     </div>
                 )}
 
-                {hasInvoice && !hasPayments && application.status !== 'PAYMENT_SUBMITTED' && (
+                {hasInvoice && !hasActivePayments && application.status !== 'PAYMENT_SUBMITTED' && (
                     <div className="p-4 border border-neutral-200 bg-white rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div>
                             <p className="text-[13px] font-bold text-black">Your invoice has been generated. Please complete your payment to secure your enrollment.</p>
