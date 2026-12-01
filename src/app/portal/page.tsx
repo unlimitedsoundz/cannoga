@@ -35,21 +35,19 @@ export default function PortalIndexPage() {
                 return;
             }
 
-            if (profile?.role === 'STUDENT' && !profile?.sis_access_disabled) {
-                // Only allow SIS access once tuition deposit is confirmed and SIS access is active
+            if (!profile?.sis_access_disabled) {
                 const { data: studentRecord } = await supabase
                     .from('students')
-                    .select('tuition_deposit_paid, enrollment_status, sis_access_disabled')
+                    .select('enrollment_status, sis_access_disabled')
                     .eq('user_id', user.id)
                     .maybeSingle();
 
                 if (!studentRecord?.sis_access_disabled) {
-                    const depositVerified =
-                        studentRecord?.tuition_deposit_paid === true &&
-                        (studentRecord?.enrollment_status === 'ACTIVE' ||
-                            studentRecord?.enrollment_status === 'CONFIRMED');
+                    const isEnrolled = ['ACTIVE', 'CONFIRMED', 'ENROLLED'].includes(
+                        studentRecord?.enrollment_status || ''
+                    );
 
-                    if (depositVerified) {
+                    if (isEnrolled) {
                         router.replace('/sis/');
                         return;
                     }

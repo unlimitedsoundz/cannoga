@@ -131,7 +131,10 @@ export async function POST(request: NextRequest) {
         ['CONFIRMED', 'ACTIVE', 'ENROLLED'].includes(enrollment?.enrollment_status || '');
 
     if (sisReady) {
-        return withAuthCookies(NextResponse.json({ success: true, redirect: '/sis' }));
+        if (profile?.role !== 'STUDENT') {
+            await serviceClient.from('profiles').update({ role: 'STUDENT' }).eq('id', authData.user.id);
+        }
+        return withAuthCookies(NextResponse.json({ success: true, redirect: '/sis/' }));
     }
 
     if (portalDisabled) {

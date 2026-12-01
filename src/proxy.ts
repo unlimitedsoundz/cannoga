@@ -199,35 +199,11 @@ export async function proxy(request: NextRequest) {
             );
         }
 
-        // APPLICANTs must stay in the applicant portal until their tuition
-        // deposit has been paid and verified by an admin.
-        if (profile?.role === 'APPLICANT') {
-            return createRedirectResponse(
-                request,
-                '/portal/dashboard/',
-                undefined,
-                307,
-                supabaseResponse
-            );
-        }
-
-        // STUDENTs must have a verified institutional email and tuition deposit before accessing SIS.
-        if (profile?.role === 'STUDENT') {
-            const userEmail = (user.email || '').toLowerCase().trim();
-            const isInstitutional = userEmail.endsWith('@cannogacollege.ca');
-            if (!isInstitutional) {
-                return createRedirectResponse(
-                    request,
-                    '/portal/dashboard/',
-                    undefined,
-                    307,
-                    supabaseResponse
-                );
-            }
-
+        // SIS access follows the enrolled student record, regardless of email provider.
+        if (profile?.role === 'STUDENT' || profile?.role === 'APPLICANT') {
             const { data: studentRecord } = await supabase
                 .from('students')
-                .select('tuition_deposit_paid, enrollment_status, sis_access_disabled')
+                .select('enrollment_status, sis_access_disabled')
                 .eq('user_id', user.id)
                 .maybeSingle();
 
@@ -250,12 +226,11 @@ export async function proxy(request: NextRequest) {
                 );
             }
 
-            const depositVerified =
-                studentRecord?.tuition_deposit_paid === true &&
-                (studentRecord?.enrollment_status === 'ACTIVE' ||
-                    studentRecord?.enrollment_status === 'CONFIRMED');
+            const isEnrolled = ['ACTIVE', 'CONFIRMED', 'ENROLLED'].includes(
+                studentRecord?.enrollment_status || ''
+            );
 
-            if (!depositVerified) {
+            if (!isEnrolled) {
                 return createRedirectResponse(
                     request,
                     '/portal/dashboard/',

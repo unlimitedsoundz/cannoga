@@ -822,9 +822,12 @@ function formatRelativeTime(dateInput: any): string {
                     .eq('user_id', user.id)
                     .maybeSingle();
 
-                // Ensure the tuition deposit has been paid and verified before
+                // Ensure the student has an active/enrolled student record before
                 // granting access to the full SIS student dashboard.
-                if (!studentData || studentData.tuition_deposit_paid !== true) {
+                const isEnrolled = ['ACTIVE', 'CONFIRMED', 'ENROLLED'].includes(
+                    studentData?.enrollment_status || ''
+                );
+                if (!studentData || !isEnrolled) {
                     window.location.href = '/portal/dashboard';
                     return;
                 }
