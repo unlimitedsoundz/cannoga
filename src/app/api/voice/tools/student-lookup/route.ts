@@ -64,7 +64,7 @@ function buildParams(args: Record<string, any>, callerPhone?: string): StudentLo
  * Supports direct REST calls and all Vapi Voice Agent Custom Tool webhook formats.
  */
 export async function POST(request: NextRequest) {
-  const voiceDenied = voiceWebhookDenied(request);
+  const voiceDenied = await voiceWebhookDenied(request);
   if (voiceDenied) return voiceDenied;
   const adminClient = createServiceRoleClient();
 

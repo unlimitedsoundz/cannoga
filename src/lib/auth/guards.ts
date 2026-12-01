@@ -103,11 +103,12 @@ export async function staffOnly(roles?: string[]): Promise<NextResponse | null> 
 
 /**
  * Voice-agent (Vapi) tool webhooks. When VAPI_WEBHOOK_SECRET is set, the request must carry
- * the same value in the `x-vapi-secret` header (configure it as the tool/server secret in Vapi).
+ * the same value in the `x-vapi-secret` header (Vapi sends the tool/server "Secret Token" there),
+ * or come from a signed-in staff user (the SIS voice-agent test page).
  * When it is not set, requests are allowed but a warning is logged, so the live agent keeps working
  * until the secret is configured.
  */
-export function voiceWebhookDenied(request: Request): NextResponse | null {
+export async function voiceWebhookDenied(request: Request): Promise<NextResponse | null> {
     const secret = process.env.VAPI_WEBHOOK_SECRET;
     if (!secret) {
         console.warn('[voice] VAPI_WEBHOOK_SECRET is not set; voice tool webhooks are unauthenticated');
@@ -116,8 +117,11 @@ export function voiceWebhookDenied(request: Request): NextResponse | null {
     const provided = request.headers.get('x-vapi-secret') || '';
     const a = Buffer.from(provided);
     const b = Buffer.from(secret);
-    if (a.length !== b.length || !timingSafeEqual(a, b)) {
-        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-    return null;
+    if (a.length === b.length && timingSafeEqual(a, b)) return null;
+
+    // Staff testing from the SIS voice-agent test page
+    const ctx = await getAuthContext().catch(() => null);
+    if (ctx && isStaffRole(ctx.role)) return null;
+
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 }
