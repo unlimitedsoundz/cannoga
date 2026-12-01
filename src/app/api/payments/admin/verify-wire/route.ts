@@ -1,3 +1,4 @@
+import { classifyInvoiceType, provisionStudentRecord } from '@/lib/enrollment/provision-student';
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@/utils/supabase/server';
 import { createServiceRoleClient } from '@/utils/supabase/server-admin';
@@ -307,6 +308,16 @@ export async function POST(request: NextRequest) {
                 .from('applications')
                 .update({ status: 'ENROLLED' })
                 .eq('id', applicationId);
+
+            // Create the students record (student number, PAL, LOA, tasks, STUDENT role) so the
+            // invoice, receipt document and SIS access below work for wire-paid applicants too
+            if (classifyInvoiceType(payment.invoice_type) !== 'OTHER') {
+                try {
+                    await provisionStudentRecord(applicationId, payment.invoice_type);
+                } catch (provisionErr) {
+                    console.error('[verify-wire] student record provisioning failed:', provisionErr);
+                }
+            }
         }
 
         // 2b. If linked to an institutional invoice in invoices table, settle it

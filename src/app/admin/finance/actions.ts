@@ -2,6 +2,7 @@
 
 
 import { requireStaff } from '@/lib/auth/guards';
+import { classifyInvoiceType } from '@/lib/enrollment/provision-student';
 import { createServiceRoleClient } from '@/utils/supabase/server-admin';
 import { initializePalForStudent } from '@/utils/pal-status';
 import { generateAndStoreLOA } from '@/utils/loa-pdf-generator';
@@ -504,10 +505,12 @@ export async function verifyTuitionPayment(paymentId: string, applicationId: str
         }
 
         const paymentAmount = Number(paymentRecord.amount || 0);
-        const isDeposit = paymentRecord.invoice_type === 'TUITION_DEPOSIT';
+        // Normalise labels like "Tuition Deposit" so a deposit isn't recorded as full tuition
+        const paymentKind = classifyInvoiceType(paymentRecord.invoice_type);
+        const isDeposit = paymentKind === 'DEPOSIT';
         const isFullTuition = paymentRecord.invoice_type === 'TUITION_FULL' || paymentRecord.invoice_type === 'FULL_PROGRAM_TUITION';
         const isAncillary = paymentRecord.invoice_type === 'ANCILLARY';
-        const isSemesterTuition = paymentRecord.invoice_type === '1ST_YEAR_TUITION' || String(paymentRecord.invoice_type || '').toLowerCase().includes('tuition');
+        const isSemesterTuition = !isDeposit && (paymentRecord.invoice_type === '1ST_YEAR_TUITION' || paymentKind === 'TUITION');
         const shouldEnroll = isDeposit || isFullTuition || isSemesterTuition || !isAncillary;
 
         // 1. Mark payment as verified / completed
