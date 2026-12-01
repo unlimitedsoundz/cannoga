@@ -94,16 +94,10 @@ export function HomeCarousel() {
                                     <div className="space-y-4">
                                         {idx === 0 ? (
                                             <h1 className="text-3xl md:text-5xl lg:text-6xl font-black tracking-tight leading-tight">
-                                                <span className="block text-xs md:text-sm font-bold uppercase tracking-[0.2em] text-[#c89211] mb-2">
-                                                    Cannoga College
-                                                </span>
                                                 {slide.title}
                                             </h1>
                                         ) : (
                                             <h2 className="text-3xl md:text-5xl lg:text-6xl font-black tracking-tight leading-tight">
-                                                <span className="block text-xs md:text-sm font-bold uppercase tracking-[0.2em] text-[#c89211] mb-2">
-                                                    Cannoga College
-                                                </span>
                                                 {slide.title}
                                             </h2>
                                         )}
