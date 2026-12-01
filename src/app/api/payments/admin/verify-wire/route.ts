@@ -336,7 +336,8 @@ export async function POST(request: NextRequest) {
                     .update({
                         paid: newPaid,
                         balance: newBal,
-                        status: newBal <= 0 ? 'PAID' : 'PARTIALLY_PAID',
+                        // invoices.status only allows PAID/PARTIAL/OUTSTANDING/OVERDUE; keep part-paid as OUTSTANDING
+                        status: newBal <= 0 ? 'PAID' : 'OUTSTANDING',
                         updated_at: new Date().toISOString()
                     })
                     .eq('id', invToSettle.id);
@@ -370,7 +371,8 @@ export async function POST(request: NextRequest) {
                         .update({
                             paid: newPaid,
                             balance: newBal,
-                            status: newBal <= 0 ? 'PAID' : 'PARTIALLY_PAID',
+                            // invoices.status only allows PAID/PARTIAL/OUTSTANDING/OVERDUE; keep part-paid as OUTSTANDING
+                            status: newBal <= 0 ? 'PAID' : 'OUTSTANDING',
                             updated_at: new Date().toISOString()
                         })
                         .eq('id', matchedInv.id);
