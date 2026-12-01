@@ -236,7 +236,7 @@ export async function getSISFinanceAccounts() {
       adminClient
         .from('students')
         .select(`
-          id, student_id, enrollment_status, program_id,
+          id, student_id, user_id, enrollment_status, program_id,
           user:profiles(first_name, last_name, email),
           course:Course(title, school:School(name), degreeLevel),
           tuition_deposit_paid, tuition_deposit_paid_at,
@@ -256,9 +256,10 @@ export async function getSISFinanceAccounts() {
             id, tuition_fee, payment_deadline, offer_type, status, invoice_type, invoice_pushed, invoice_sent_at
           )
         `)
-        .in('status', ['OFFER_ACCEPTED', 'PAYMENT_SUBMITTED'])
+        // ENROLLED is included because approved applicants often have no students row yet
+        .in('status', ['OFFER_ACCEPTED', 'PAYMENT_SUBMITTED', 'ENROLLED'])
         .order('submitted_at', { ascending: false })
-        .limit(20),
+        .limit(50),
       adminClient
         .from('tuition_payments')
         .select(`
@@ -290,20 +291,38 @@ export async function getSISFinanceAccounts() {
       payments: [],
     }));
 
-    const applications = (applicationsResult.data || []).map((a: any) => ({
+    // Applications whose user already has a students row are shown via that row instead
+    const studentUserIds = new Set(
+      (studentsResult.data || []).map((s: any) => s.user_id).filter(Boolean)
+    );
+    const { data: allStudentUsers } = await adminClient
+      .from('students')
+      .select('user_id')
+      .in('user_id', (applicationsResult.data || []).map((a: any) => a.user_id).filter(Boolean));
+    for (const su of allStudentUsers || []) if (su.user_id) studentUserIds.add(su.user_id);
+
+    const isSettled = (p: any) => ['COMPLETED', 'completed', 'verified'].includes(p.status);
+
+    const applications = (applicationsResult.data || [])
+      .filter((a: any) => a.status !== 'ENROLLED' || !studentUserIds.has(a.user_id))
+      .map((a: any) => {
+      const appPayments = paymentsByApplicationId.get(a.id) || [];
+      const settled = appPayments.filter(isSettled);
+      return {
       ...a,
       account_type: 'application' as const,
       student_id: a.application_number,
       enrollment_status: a.status,
       program_id: a.course_id,
-      tuition_deposit_paid: false,
-      tuition_deposit_paid_at: null,
+      tuition_deposit_paid: settled.length > 0,
+      tuition_deposit_paid_at: settled[0]?.created_at ?? null,
       full_tuition_paid: false,
       full_tuition_paid_at: null,
       housing_fee_paid: false,
       housing_fee_paid_at: null,
-      payments: paymentsByApplicationId.get(a.id) || [],
-    }));
+      payments: appPayments,
+    };
+    });
 
     const combined = [...students, ...applications].sort((a, b) => {
       const dateA = new Date(a.submitted_at || a.created_at || 0).getTime();

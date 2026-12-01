@@ -281,6 +281,7 @@ export default function FinancePage() {
                 { value: 'WITHDRAWN', label: 'Withdrawn' },
                 { value: 'OFFER_ACCEPTED', label: 'Offer Accepted' },
                 { value: 'PAYMENT_SUBMITTED', label: 'Payment Submitted' },
+                { value: 'ENROLLED', label: 'Enrolled (no student record yet)' },
               ]},
             ]}
           />}
