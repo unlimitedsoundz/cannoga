@@ -318,7 +318,7 @@ const LetterOfAcceptancePDF: React.FC<LetterOfAcceptancePDFProps> = ({ data }) =
         </View>
 
         <Text style={styles.footerNote}>
-          *Note: Tuition and fees quoted are for two semesters of the program and are subject to change. Tuition deposit of $2,000 CAD is non-refundable.{"\n"}
+          *Note: Tuition and fees quoted are for two semesters of the program and are subject to change. The tuition deposit of $2,000 CAD is refundable in the event of a visa/study permit refusal by Immigration, Refugees and Citizenship Canada (IRCC), upon submission of the official IRCC refusal letter.{"\n"}
           {college.name} reserves the right to revoke an offer of admission should a student fail to meet the payment deadline.
         </Text>
       </Page>
