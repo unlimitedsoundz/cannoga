@@ -818,9 +818,12 @@ export async function getStudentFinancialDetails(studentId: string) {
     const totalPaid = payments
       .filter((p: any) => p.status === 'COMPLETED' || p.status === 'verified')
       .reduce((sum: number, p: any) => sum + Number(p.amount), 0);
-    const totalInvoiced = invoices.length > 0 
+    // Without invoice rows, measure against the amount actually invoiced on the offer,
+    // not against what was paid (which always made the balance zero)
+    const offerInvoiced = Number(offer?.tuition_fee || 0);
+    const totalInvoiced = invoices.length > 0
       ? invoices.reduce((sum: number, inv: any) => sum + Number(inv.amount || 0), 0)
-      : (totalPaid > 0 ? totalPaid : totalAnnual);
+      : (offerInvoiced > 0 ? offerInvoiced : (totalPaid > 0 ? totalPaid : totalAnnual));
     const totalBalance = invoices.length > 0
       ? invoices.reduce((sum: number, inv: any) => sum + Number(inv.balance || 0), 0)
       : Math.max(0, totalInvoiced - totalPaid);
