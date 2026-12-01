@@ -387,7 +387,7 @@ export async function getSISAcademicPrograms() {
     const { data, error } = await adminClient
       .from('Course')
       .select(`
-        id, slug, title, code, degreeLevel, duration, credits, studyMode, schoolId, departmentId, createdAt, updatedAt,
+        id, slug, title, code, degreeLevel, duration, credits, language, schoolId, departmentId, createdAt, updatedAt,
         school:School(name, slug),
         departmentId:Department(name, slug)
       `)
@@ -416,7 +416,7 @@ export async function getSISAcademicProgram(id: string) {
     const { data, error } = await adminClient
       .from('Course')
       .select(`
-        id, slug, title, code, degreeLevel, duration, credits, studyMode, description, schoolId, departmentId, createdAt, updatedAt,
+        id, slug, title, code, degreeLevel, duration, credits, language, description, schoolId, departmentId, createdAt, updatedAt,
         school:School(name, slug),
         departmentId:Department(name, slug)
       `)
@@ -445,7 +445,7 @@ export async function getSISAcademicModules() {
     const { data, error } = await adminClient
       .from('modules')
       .select(`
-        id, code, title, credits, description, department_id, school_id, created_at,
+        id, code, title, credits, capacity, description, department_id, created_at,
         departmentId:Department(name, slug)
       `)
       .order('code', { ascending: true })
@@ -473,18 +473,19 @@ export async function getSISAcademicModule(id: string) {
     const { data, error } = await adminClient
       .from('modules')
       .select(`
-        id, code, title, credits, description, department_id, school_id, created_at,
-        departmentId:Department(name, slug),
-        school:School(name, slug)
+        id, code, title, credits, capacity, description, department_id, created_at,
+        departmentId:Department(name, slug, school:School(name, slug))
       `)
       .eq('id', id)
       .single();
 
     if (error) throw error;
 
+    const dept = Array.isArray(data?.departmentId) ? data.departmentId[0] : data?.departmentId;
     const mapped = {
       ...data,
-      department: Array.isArray(data?.departmentId) ? data.departmentId[0] : data?.departmentId,
+      department: dept,
+      school: dept ? (Array.isArray(dept.school) ? dept.school[0] : dept.school) : null,
     };
 
     return { success: true, data: mapped };

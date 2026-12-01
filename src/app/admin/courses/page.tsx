@@ -15,7 +15,7 @@ export default function AdminCoursesPage() {
             try {
                 const { data } = await supabase
                     .from('Course')
-                    .select('id, slug, title, code, degreeLevel, programType, duration, credits, studyMode, schoolId, createdAt, updatedAt, school:School(name)')
+                    .select('id, slug, title, code, degreeLevel, duration, credits, language, schoolId, createdAt, updatedAt, school:School(name)')
                     .order('createdAt', { ascending: false })
                     .limit(200);
 
