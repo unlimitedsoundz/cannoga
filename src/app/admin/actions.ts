@@ -510,7 +510,7 @@ export async function getAdmissionsApplicationById(id: string) {
         const { data, error } = await adminClient
             .from('applications')
             .select(`
-                id, application_number, user_id, course_id, alternate_course_id, status, internal_notes, personal_info, contact_details, education_history, academic_history, motivation, language_proficiency, program_specific_data, requested_documents, document_request_note, submitted_at, created_at, updated_at,
+                id, application_number, user_id, course_id, alternate_course_id, status, internal_notes, personal_info, contact_details, education_history, motivation, language_proficiency, program_specific_data, requested_documents, document_request_note, submitted_at, created_at, updated_at,
                 course:Course(id, slug, title, degreeLevel, duration, credits, school:School(slug)),
                 user:profiles(id, first_name, middle_name, last_name, email, phone_number, date_of_birth, address, city, zipcode, country_of_residence, student_id),
                 documents:application_documents(id, application_id, type, url, name, uploaded_at),

@@ -385,7 +385,7 @@ export async function getPortalApplicationDetail(applicationId: string) {
         const { data: applicationRaw, error: appError } = await adminSupabase
             .from('applications')
             .select(`
-                id, application_number, user_id, course_id, status, personal_info, contact_details, education_history, academic_history, motivation, language_proficiency, program_specific_data, submitted_at, created_at, updated_at,
+                id, application_number, user_id, course_id, status, personal_info, contact_details, education_history, motivation, language_proficiency, program_specific_data, submitted_at, created_at, updated_at,
                 course:Course(id, slug, title, degreeLevel, duration, credits, school:School(id, name, slug)),
                 user:profiles(email),
                 documents:application_documents(id, application_id, type, url, name, uploaded_at),

@@ -110,7 +110,7 @@ export async function getSISStudentDetail(studentId: string) {
         id, student_id, user_id, program_id, application_id, enrollment_status, start_date, expected_graduation, current_semester_id, current_stage, pal_status, pal_required, study_permit_status, arrival_status, checkin_status, orientation_status, registration_status, tuition_deposit_paid, full_tuition_paid, housing_fee_paid, portal_access_disabled, sis_access_disabled, created_at, updated_at,
         user:profiles(first_name, last_name, email, phone_number, date_of_birth, address, city, country_of_residence, student_id, portal_access_disabled, sis_access_disabled),
         program:Course(title, school:School(name)),
-        application:applications(id, application_number, status, course_id, user_id, personal_info, academic_history, submitted_at, created_at, course:Course(title, slug)),
+        application:applications(id, application_number, status, course_id, user_id, personal_info, submitted_at, created_at, course:Course(title, slug)),
         enrollments:module_enrollments(id, student_id, module_id, semester_id, status, grade, created_at, module:modules(code, title), semester:semesters(name))
       `)
       .eq('id', studentId)
